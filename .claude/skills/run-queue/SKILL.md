@@ -41,6 +41,24 @@ line to have you do them all.
 6. Keep the 20 most recent finished records and drop older ones.
 7. End with a short summary: what was done, what failed and what the user has to do for it.
 
+## Unattended runs
+
+With auto-run switched on, the dashboard starts you in the background for some requests. The
+prompt then says the run was started by the dashboard with nobody watching. In such a run:
+
+- Nobody can answer a question or approve a tool. Do not ask; do not wait.
+- Do only the pending requests without `"needsChat": true`.
+- If a request needs the user's answer, a connector you do not have (vidIQ, Chrome) or a tool
+  you are refused, leave its `status` as `"pending"`, set `"needsChat": true` and put the
+  reason in `result` in one short line, such as "Needs vidIQ, which a background run does not
+  have". The dashboard then asks the user to paste the line for it.
+- For an edit, if `data/editing.md` points to tools you are refused, say so in `result` the
+  same way. Do not fall back to a different edit the user did not ask for.
+- Finish by writing the file. There is no summary to give.
+
+In a normal chat run, a request with `needsChat` is done like any other; remove the flag when
+you finish it.
+
 ## Rules
 
 - A request is the user's own click, so it needs no extra confirmation, with one exception:

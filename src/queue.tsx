@@ -1,5 +1,6 @@
-// The request queue. The dashboard cannot talk to Claude, so its buttons add a request to
-// data/requests.json and the user pastes one line into Claude, which works through the list.
+// The request queue. Dashboard buttons add a request to data/requests.json. With auto-run on, the
+// local server starts Claude in the background for the requests it can do alone; for the rest the
+// user pastes one line into Claude, which works through the list.
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useCollection } from './data/store';
 import type { ClaudeRequest } from './data/types';
@@ -8,7 +9,54 @@ import { uid } from './lib';
 /** The one line the user pastes into Claude. The run-queue skill answers to it. */
 export const RUN_LINE = 'Run my creator dashboard queue';
 
+/**
+ * Requests a background run can do: no questions to ask, no connectors needed.
+ * Keep in step with AUTO_OK in vite.config.ts.
+ */
+const AUTO_OK =
+  /^(Suggest hooks for|Draft the script for|Tighten the script of|Edit the piece for|Refine the edit of|Process my creator dashboard inbox|Find formats in my best posts)/;
+
+interface AutoRun {
+  /** Claude Code is installed on this computer. */
+  available: boolean;
+  enabled: boolean;
+  running: boolean;
+  lastError: string;
+}
+
+const AUTO_OFF: AutoRun = { available: false, enabled: false, running: false, lastError: '' };
+
+function useAutoRun(active: boolean) {
+  const [state, setState] = useState<AutoRun>(AUTO_OFF);
+  useEffect(() => {
+    if (!active) return;
+    let alive = true;
+    const load = () =>
+      void fetch('/api/autorun')
+        .then((response) => (response.ok ? response.json() : AUTO_OFF))
+        .then((next: AutoRun) => alive && setState(next))
+        .catch(() => {});
+    load();
+    import.meta.hot?.on('autorun:changed', load);
+    return () => {
+      alive = false;
+      import.meta.hot?.off('autorun:changed', load);
+    };
+  }, [active]);
+  const put = (body: object) =>
+    void fetch('/api/autorun', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then((response) => (response.ok ? response.json() : state))
+      .then((next: AutoRun) => setState(next))
+      .catch(() => {});
+  return { state, put };
+}
+
 interface Queue {
+  auto: AutoRun;
+  setAutoRun: (enabled: boolean) => void;
+  retryAuto: () => void;
+  /** True when a click on this prompt starts Claude by itself, with nothing to paste. */
+  runsAlone: (prompt: string) => boolean;
   /** False while showing example data: nothing can be saved, so buttons copy their own prompt. */
   enabled: boolean;
   pending: ClaudeRequest[];
@@ -19,6 +67,10 @@ interface Queue {
 }
 
 const QueueContext = createContext<Queue>({
+  auto: AUTO_OFF,
+  setAutoRun: () => {},
+  retryAuto: () => {},
+  runsAlone: () => false,
   enabled: false,
   pending: [],
   finished: [],
@@ -36,8 +88,15 @@ export function QueueProvider({ children }: { children: ReactNode }) {
     .filter((request) => request.status !== 'pending')
     .sort((a, b) => (b.doneAt ?? '').localeCompare(a.doneAt ?? ''));
 
+  const enabled = !requests.loading && requests.mode === 'local';
+  const auto = useAutoRun(enabled);
+
   const queue: Queue = {
-    enabled: !requests.loading && requests.mode === 'local',
+    auto: auto.state,
+    setAutoRun: (on) => auto.put({ enabled: on }),
+    retryAuto: () => auto.put({ retry: true }),
+    runsAlone: (prompt) => auto.state.enabled && auto.state.available && AUTO_OK.test(prompt),
+    enabled,
     pending,
     finished,
     add: (prompt) => {
@@ -94,6 +153,21 @@ export function QueueButton() {
 
   if (!queue.enabled) return null;
   const count = queue.pending.length;
+  const { auto } = queue;
+  const working = queue.pending.filter((request) => !request.needsChat && queue.runsAlone(request.prompt));
+  const forChat = queue.pending.filter((request) => !working.includes(request));
+  const retryable = forChat.some((request) => request.needsChat && AUTO_OK.test(request.prompt));
+  const row = (request: ClaudeRequest) => (
+    <li key={request.id}>
+      <span className="grow">
+        {request.prompt}
+        {request.needsChat && request.result && <span className="muted small queue-result">{request.result}</span>}
+      </span>
+      <button type="button" className="queue-remove" aria-label={`Remove: ${request.prompt}`} onClick={() => queue.remove(request.id)}>
+        ×
+      </button>
+    </li>
+  );
 
   return (
     <div className="queue" ref={wrap}>
@@ -103,37 +177,60 @@ export function QueueButton() {
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        For Claude
-        <span className="queue-count" aria-label={`${count} waiting`}>
+        {auto.running ? 'Claude is working' : 'For Claude'}
+        <span className={auto.running ? 'queue-count is-running' : 'queue-count'} aria-label={`${count} waiting`}>
           {count}
         </span>
       </button>
 
       {open && (
         <div className="queue-panel" role="dialog" aria-label="Requests for Claude">
-          <h2>Waiting for Claude</h2>
-          {count === 0 ? (
+          <div className="auto-row">
+            <div className="grow">
+              <p className="auto-title">Auto-run</p>
+              <p className="muted small">
+                {!auto.available
+                  ? 'Needs Claude Code installed on this computer.'
+                  : auto.enabled
+                    ? 'Scripts, hooks, edits, formats and inbox sorting start by themselves. The rest still needs the pasted line.'
+                    : 'Let buttons start Claude in the background, with nothing to paste.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={auto.enabled}
+              aria-label="Auto-run"
+              className="switch"
+              disabled={!auto.available}
+              onClick={() => queue.setAutoRun(!auto.enabled)}
+            >
+              <span />
+            </button>
+          </div>
+          {auto.lastError && <p className="error small">{auto.lastError}</p>}
+
+          {working.length > 0 && (
+            <>
+              <h2>{auto.running ? 'Claude is working on' : 'Starting'}</h2>
+              <ul>{working.map(row)}</ul>
+            </>
+          )}
+
+          <h2>{working.length > 0 ? 'Needs the pasted line' : 'Waiting for Claude'}</h2>
+          {forChat.length === 0 ? (
             <p className="muted small">
-              Nothing is waiting. Buttons such as Sync now or Suggest ideas add a request here.
+              {working.length > 0 ? 'Nothing else is waiting.' : 'Nothing is waiting. Buttons such as Sync now or Suggest ideas add a request here.'}
             </p>
           ) : (
             <>
-              <ul>
-                {queue.pending.map((request) => (
-                  <li key={request.id}>
-                    <span className="grow">{request.prompt}</span>
-                    <button
-                      type="button"
-                      className="queue-remove"
-                      aria-label={`Remove: ${request.prompt}`}
-                      onClick={() => queue.remove(request.id)}
-                    >
-                      ×
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <ul>{forChat.map(row)}</ul>
               <CopyLine />
+              {retryable && auto.enabled && (
+                <button type="button" className="link small" onClick={queue.retryAuto}>
+                  Try auto-run again
+                </button>
+              )}
               <p className="muted small">
                 Paste it into Claude with this folder open. Claude works through the list in order and ticks
                 each request off here.

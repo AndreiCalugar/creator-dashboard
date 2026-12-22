@@ -3,6 +3,7 @@ import { useCollection } from '../data/store';
 import type { Account, Idea, Pillar, Post, Snapshot } from '../data/types';
 import { daysAgo, fmt, fmtDate } from '../lib';
 import { PLATFORMS, platformInfo } from '../platforms';
+import { Today } from './Today';
 
 export function Overview() {
   const accounts = useCollection<Account>('accounts');
@@ -188,6 +189,17 @@ export function Overview() {
           );
         })}
       </div>
+
+      {next === -1 && (
+        <Today
+          ideas={ideas.items}
+          pillars={pillars.items}
+          posts={posts.items}
+          accounts={accounts.items}
+          lastSync={lastSync}
+          canAsk={local}
+        />
+      )}
 
       {available.length > 0 && (
         <>

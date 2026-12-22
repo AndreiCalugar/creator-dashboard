@@ -30,23 +30,38 @@ export function AskClaude({ prompt, children }: { prompt: string; children: stri
   const queue = useQueue();
   const [flash, setFlash] = useState(false);
   const queued = queue.enabled && queue.pending.some((request) => request.prompt === prompt);
+  const alone = queue.runsAlone(prompt);
+  const stuck = queue.pending.some((request) => request.prompt === prompt && request.needsChat);
   return (
     <button
       type="button"
       className={queued ? 'ask is-queued' : 'ask'}
-      title={queue.enabled ? `Adds to the queue for Claude: "${prompt}"` : `Copies: "${prompt}"`}
+      title={
+        alone ? `Starts Claude: "${prompt}"` : queue.enabled ? `Adds to the queue for Claude: "${prompt}"` : `Copies: "${prompt}"`
+      }
       onClick={() => {
         if (queue.enabled) queue.add(prompt);
+        const done = () => {
+          setFlash(true);
+          setTimeout(() => setFlash(false), 2500);
+        };
+        // With auto-run the server starts Claude, so there is nothing to paste.
+        if (alone) return done();
         void navigator.clipboard
           .writeText(queue.enabled ? RUN_LINE : prompt)
           .catch(() => {})
-          .then(() => {
-            setFlash(true);
-            setTimeout(() => setFlash(false), 2500);
-          });
+          .then(done);
       }}
     >
-      {flash ? (queue.enabled ? 'Queued. Paste in Claude' : 'Copied. Paste it in Claude') : queued ? 'Queued ✓' : children}
+      {alone && queued && !stuck
+        ? 'Claude is on it…'
+        : flash
+          ? queue.enabled
+            ? 'Queued. Paste in Claude'
+            : 'Copied. Paste it in Claude'
+          : queued
+            ? 'Queued ✓'
+            : children}
     </button>
   );
 }

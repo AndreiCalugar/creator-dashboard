@@ -1,6 +1,8 @@
 import { defineConfig, type Connect, type Plugin, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
+import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -59,6 +61,7 @@ const handler: Connect.NextHandleFunction = (req, res) => {
         fs.writeFileSync(`${file}.tmp`, JSON.stringify(parsed, null, 2) + '\n');
         fs.renameSync(`${file}.tmp`, file);
         send(res, 200, '{"ok":true}', mode);
+        if (name === 'requests') autoRun();
       } catch {
         send(res, 400, '{"error":"body must be a JSON array"}');
       }
@@ -197,11 +200,175 @@ const files: Connect.NextHandleFunction = (req, res) => {
   send(res, 405, '{"error":"method not allowed"}');
 };
 
+/**
+ * Auto-run: when the user switches it on, a request queued by a dashboard button starts Claude Code
+ * in the background in this folder, so nothing has to be pasted. It is off by default.
+ *
+ * A background run cannot ask the user anything and has none of the chat's connectors (vidIQ,
+ * Chrome), so only the requests below are started this way. The rest wait for the pasted line.
+ * Keep this list in step with AUTO_OK in src/queue.tsx.
+ */
+const AUTO_OK =
+  /^(Suggest hooks for|Draft the script for|Tighten the script of|Edit the piece for|Refine the edit of|Process my creator dashboard inbox|Find formats in my best posts)/;
+/** What a background run may do without asking. Anything else is refused, never prompted for. */
+const AUTO_TOOLS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Skill', 'Bash(ffmpeg *)', 'Bash(ffprobe *)', 'Bash(ls *)', 'Bash(mkdir *)'];
+const AUTO_PROMPT =
+  'Run my creator dashboard queue. This run was started by the dashboard with nobody watching: follow the "Unattended runs" section of the run-queue skill.';
+const AUTO_TIMEOUT = 30 * 60 * 1000;
+
+interface QueuedRequest {
+  id: string;
+  prompt: string;
+  status: string;
+  needsChat?: boolean;
+  result?: string;
+}
+
+const auto: { child: ChildProcess | null; lastError: string; notify: () => void } = {
+  child: null,
+  lastError: '',
+  notify: () => {},
+};
+
+const settingsFile = () => path.join(dataDir, 'settings.json');
+function readJson<T>(file: string, fallback: T): T {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8')) as T;
+  } catch {
+    return fallback;
+  }
+}
+const autoEnabled = () => readJson<{ autoRun?: boolean }>(settingsFile(), {}).autoRun === true;
+
+function findClaude(): string | null {
+  if (process.env.CREATOR_CLAUDE_BIN) return process.env.CREATOR_CLAUDE_BIN;
+  const dirs = [
+    ...(process.env.PATH ?? '').split(path.delimiter),
+    path.join(os.homedir(), '.local', 'bin'),
+    path.join(os.homedir(), '.claude', 'local'),
+    '/opt/homebrew/bin',
+    '/usr/local/bin',
+  ];
+  for (const dir of dirs) {
+    const file = path.join(dir, 'claude');
+    if (dir && fs.existsSync(file)) return file;
+  }
+  return null;
+}
+
+const requestsFile = () => path.join(dataDir, 'requests.json');
+const waiting = () =>
+  readJson<QueuedRequest[]>(requestsFile(), []).filter(
+    (request) => request.status === 'pending' && !request.needsChat && AUTO_OK.test(request.prompt),
+  );
+
+function autoRun() {
+  if (auto.child || !fs.existsSync(dataDir) || !autoEnabled()) return;
+  const batch = waiting();
+  if (batch.length === 0) return;
+  const bin = findClaude();
+  if (!bin) {
+    auto.lastError = 'Claude Code is not installed on this computer.';
+    return auto.notify();
+  }
+
+  // The dashboard may itself have been started from inside a Claude session. Its session variables
+  // would confuse a new run, so the run gets a clean environment.
+  const env: NodeJS.ProcessEnv = { CREATOR_DATA_DIR: dataDir };
+  for (const [key, value] of Object.entries(process.env)) {
+    if (!/^(CLAUDE|ANTHROPIC_|AI_AGENT$|__CF)/.test(key) || key === 'CLAUDE_CODE_OAUTH_TOKEN') env[key] = value;
+  }
+  env.PATH = [path.dirname(bin), env.PATH].filter(Boolean).join(path.delimiter);
+
+  let output = '';
+  const child = spawn(bin, ['-p', AUTO_PROMPT, '--permission-mode', 'acceptEdits', '--allowedTools', ...AUTO_TOOLS], {
+    cwd: root,
+    env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  auto.child = child;
+  auto.lastError = '';
+  auto.notify();
+  const keep = (chunk: Buffer) => {
+    output = (output + chunk.toString()).slice(-6000);
+  };
+  child.stdout?.on('data', keep);
+  child.stderr?.on('data', keep);
+  const timer = setTimeout(() => child.kill(), AUTO_TIMEOUT);
+
+  const finish = (problem?: string) => {
+    if (auto.child !== child) return;
+    clearTimeout(timer);
+    auto.child = null;
+    fs.appendFileSync(path.join(dataDir, 'autorun.log'), `\n--- ${new Date().toISOString()} ---\n${output}\n`);
+    // Whatever this run was started for and did not finish goes back to the user.
+    const ids = new Set(batch.map((request) => request.id));
+    const all = readJson<QueuedRequest[]>(requestsFile(), []);
+    const left = all.filter((request) => ids.has(request.id) && request.status === 'pending' && !request.needsChat);
+    if (left.length > 0) {
+      const signedOut = /auth login|Failed to authenticate|not logged in/i.test(output);
+      const reason = signedOut
+        ? 'Claude Code is signed out on this computer. Run "claude auth login" in a terminal, then try again.'
+        : (problem ?? 'Auto-run could not finish this one. Paste the line into Claude.');
+      auto.lastError = signedOut || problem ? reason : '';
+      for (const request of left) {
+        request.needsChat = true;
+        request.result = reason;
+      }
+      fs.writeFileSync(requestsFile(), JSON.stringify(all, null, 2) + '\n');
+    }
+    auto.notify();
+    autoRun(); // anything queued while it was working
+  };
+  child.on('error', (error) => finish(`Claude could not be started: ${error.message}`));
+  child.on('close', () => finish());
+}
+
+const autoStatus = () =>
+  JSON.stringify({ available: findClaude() !== null, enabled: autoEnabled(), running: auto.child !== null, lastError: auto.lastError });
+
+const autorun: Connect.NextHandleFunction = (req, res) => {
+  if (!fs.existsSync(dataDir)) return send(res, 409, '{"error":"run setup first"}');
+  if (req.method === 'GET') return send(res, 200, autoStatus());
+  if (req.method !== 'PUT') return send(res, 405, '{"error":"method not allowed"}');
+  if (!localOrigin(req.headers.origin)) return send(res, 403, '{"error":"forbidden origin"}');
+  let body = '';
+  req.on('data', (chunk) => {
+    if (body.length < 1000) body += chunk;
+  });
+  req.on('end', () => {
+    let wanted: { enabled?: unknown; retry?: unknown };
+    try {
+      wanted = JSON.parse(body);
+    } catch {
+      return send(res, 400, '{"error":"bad body"}');
+    }
+    if (typeof wanted.enabled === 'boolean') {
+      const settings = readJson<Record<string, unknown>>(settingsFile(), {});
+      fs.writeFileSync(settingsFile(), JSON.stringify({ ...settings, autoRun: wanted.enabled }, null, 2) + '\n');
+    }
+    if (wanted.retry === true) {
+      // Hand the requests auto-run gave up on back to it.
+      const all = readJson<QueuedRequest[]>(requestsFile(), []);
+      for (const request of all) {
+        if (request.status === 'pending' && request.needsChat && AUTO_OK.test(request.prompt)) {
+          delete request.needsChat;
+          delete request.result;
+        }
+      }
+      fs.writeFileSync(requestsFile(), JSON.stringify(all, null, 2) + '\n');
+    }
+    auto.lastError = '';
+    autoRun();
+    send(res, 200, autoStatus());
+  });
+};
+
 /** Tell open dashboards to reload a collection when Claude (or anyone) edits its file. */
 function watchData(server: ViteDevServer) {
   server.watcher.add(dataDir);
   const notify = (all: boolean) => (file: string) => {
-    if (!file.startsWith(dataDir) || !file.endsWith('.json')) return;
+    if (!file.startsWith(dataDir) || !file.endsWith('.json') || path.basename(file) === 'settings.json') return;
     server.ws.send({ type: 'custom', event: 'data:changed', data: { name: all ? '*' : path.basename(file, '.json') } });
   };
   server.watcher.on('change', notify(false));
@@ -227,6 +394,9 @@ function localData(): Plugin {
       server.middlewares.use('/api/avatars', images('avatars'));
       server.middlewares.use('/api/thumbs', images('thumbs'));
       server.middlewares.use('/api/files', files);
+      server.middlewares.use('/api/autorun', autorun);
+      auto.notify = () => server.ws.send({ type: 'custom', event: 'autorun:changed', data: {} });
+      server.httpServer?.on('close', () => auto.child?.kill());
       watchData(server);
     },
     configurePreviewServer(server) {
@@ -234,6 +404,7 @@ function localData(): Plugin {
       server.middlewares.use('/api/avatars', images('avatars'));
       server.middlewares.use('/api/thumbs', images('thumbs'));
       server.middlewares.use('/api/files', files);
+      server.middlewares.use('/api/autorun', autorun);
     },
   };
 }

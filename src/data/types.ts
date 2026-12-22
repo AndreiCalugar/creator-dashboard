@@ -159,6 +159,8 @@ export interface ClaudeRequest {
   doneAt?: string;
   /** One line from Claude: what was done, or why it could not be. */
   result?: string;
+  /** Auto-run could not do it (it needs an answer, a connector or a tool it may not use). It waits for the pasted line. */
+  needsChat?: boolean;
 }
 
 /** creators.json — other people's accounts the user watches for inspiration. Not the user's own accounts. */

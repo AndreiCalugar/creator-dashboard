@@ -97,6 +97,23 @@ The app is Vite + React + TypeScript. `vite.config.ts` adds a small local API th
 writes the files in `data/`, and `src/data/store.ts` is the only code that calls it. The
 record shapes are in `src/data/types.ts`. The Claude skills are in `.claude/skills/`.
 
+## Auto-run
+
+By default a button adds a request and you paste one line into Claude. Switch on **Auto-run**
+in the "For Claude" list and the dashboard starts Claude Code in the background by itself for
+the requests it can do alone: suggesting hooks, drafting or tightening a script, editing and
+refining a piece, finding formats and sorting the inbox.
+
+- It needs [Claude Code](https://claude.com/claude-code) installed and signed in on this
+  computer (`claude auth login`). Runs use that sign-in's usage.
+- A background run has no chat, so it cannot ask you anything, and it has none of the chat's
+  connectors (vidIQ, Chrome). Sync, connecting accounts, setup and watchlist checks still
+  need the pasted line. So does anything a run could not finish; the list says why.
+- It may read and edit files in this folder and run `ffmpeg` and `ffprobe`. Nothing else is
+  allowed, and nothing is asked. To let it use more (your own editing scripts, for example),
+  add them under `permissions.allow` in `.claude/settings.local.json`.
+- Each run's output is appended to `data/autorun.log`.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
