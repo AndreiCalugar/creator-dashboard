@@ -1,0 +1,202 @@
+import { useState } from 'react';
+import { Empty } from '../components';
+import { useCollection } from '../data/store';
+import type { Account, Idea, Pillar, Platform, Post } from '../data/types';
+import { PlatformIcon } from '../PlatformIcon';
+import { platformInfo } from '../platforms';
+import { daysAgo, median, medianViewsByAccount, uid } from '../lib';
+
+const COLORS = ['#f59e0b', '#38bdf8', '#a78bfa', '#34d399', '#fb7185', '#facc15'];
+
+export function Pillars() {
+  const pillars = useCollection<Pillar>('pillars');
+  const ideas = useCollection<Idea>('ideas');
+  const posts = useCollection<Post>('posts');
+  const accounts = useCollection<Account>('accounts');
+  const [name, setName] = useState('');
+  const [target, setTarget] = useState(1);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+
+  const readOnly = pillars.mode !== 'local';
+  const error = pillars.error ?? ideas.error ?? posts.error;
+
+  function addPillar(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    const pillar: Pillar = {
+      id: uid(),
+      name: name.trim(),
+      color: COLORS[pillars.items.length % COLORS.length],
+      targetPerWeek: Math.max(0, target),
+    };
+    void pillars.save([...pillars.items, pillar]);
+    setName('');
+    setTarget(1);
+  }
+
+  function addIdea(e: React.FormEvent, pillarId: string) {
+    e.preventDefault();
+    const title = (drafts[pillarId] ?? '').trim();
+    if (!title) return;
+    const idea: Idea = {
+      id: uid(),
+      title,
+      pillarId,
+      status: 'idea',
+      origin: 'own',
+      createdAt: new Date().toISOString(),
+    };
+    void ideas.save([idea, ...ideas.items]);
+    setDrafts({ ...drafts, [pillarId]: '' });
+  }
+
+  const connected = [...new Set(accounts.items.map((account) => account.platform))];
+  // How each post did against its own account's median, for posts with at least a day of views.
+  const medians = medianViewsByAccount(posts.items);
+  const scored = posts.items.flatMap((post) => {
+    const base = medians.get(post.accountId);
+    return base && post.metrics.views != null && daysAgo(post.publishedAt) >= 1
+      ? [{ post, ratio: post.metrics.views / base }]
+      : [];
+  });
+  const togglePlatform = (pillar: Pillar, platform: Platform) => {
+    const current = pillar.platforms ?? [];
+    const next = current.includes(platform) ? current.filter((p) => p !== platform) : [...current, platform];
+    void pillars.save(pillars.items.map((item) => (item.id === pillar.id ? { ...item, platforms: next } : item)));
+  };
+
+  return (
+    <>
+      <div className="page-head">
+        <h1>Content pillars</h1>
+        <p className="muted">What you post about, how often, and the ideas waiting under each pillar.</p>
+      </div>
+
+      {error && <p className="error">{error}</p>}
+
+      {!readOnly && (
+        <form className="add" onSubmit={addPillar}>
+          <input
+            aria-label="New pillar"
+            placeholder="New pillar"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <label className="inline">
+            Posts per week
+            <input
+              type="number"
+              min={0}
+              max={21}
+              value={target}
+              onChange={(e) => setTarget(Number(e.target.value))}
+            />
+          </label>
+          <button type="submit">Add pillar</button>
+        </form>
+      )}
+
+      {!pillars.loading && pillars.items.length === 0 && (
+        <Empty>No pillars yet. Add one above, or ask Claude to run /setup.</Empty>
+      )}
+
+      <div className="pillars">
+        {pillars.items.map((pillar) => {
+          const backlog = ideas.items.filter((idea) => idea.pillarId === pillar.id && idea.status !== 'posted' && idea.status !== 'inbox');
+          // The same video is often cross-posted, so count per account and take the busiest one.
+          const perAccount = new Map<string, number>();
+          for (const post of posts.items) {
+            if (post.pillarId === pillar.id && daysAgo(post.publishedAt) <= 7) {
+              perAccount.set(post.accountId, (perAccount.get(post.accountId) ?? 0) + 1);
+            }
+          }
+          const lastWeek = Math.max(0, ...perAccount.values());
+          const mine = scored.filter(({ post }) => post.pillarId === pillar.id).sort((a, b) => b.ratio - a.ratio);
+          const typical = median(mine.map((row) => row.ratio));
+          const best = mine[0];
+          return (
+            <section key={pillar.id} className="pillar" style={{ '--chip': pillar.color } as React.CSSProperties}>
+              <header>
+                <h2>{pillar.name}</h2>
+                {pillar.description && <p className="muted">{pillar.description}</p>}
+              </header>
+              <dl className="pillar-stats">
+                <div>
+                  <dt>Posted, last 7 days</dt>
+                  <dd className={lastWeek >= pillar.targetPerWeek ? 'up' : ''}>
+                    {lastWeek} / {pillar.targetPerWeek}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Ideas waiting</dt>
+                  <dd>{backlog.length}</dd>
+                </div>
+                <div>
+                  <dt>Typical post</dt>
+                  <dd className={typical != null && typical >= 1.5 ? 'up' : ''}>
+                    {typical == null ? '—' : `${typical.toFixed(1)}x`}
+                  </dd>
+                </div>
+              </dl>
+              {best && (
+                <p className="pillar-best small">
+                  <span className="muted">Best so far</span>{' '}
+                  {best.post.url ? (
+                    <a href={best.post.url} target="_blank" rel="noreferrer">
+                      {best.post.title}
+                    </a>
+                  ) : (
+                    best.post.title
+                  )}{' '}
+                  <span className="up">{best.ratio.toFixed(1)}x</span>
+                </p>
+              )}
+              <div className="pillar-platforms">
+                <span className="muted small">Goes on</span>
+                <span className="platform-filter" role="group" aria-label={`Platforms for ${pillar.name}`}>
+                  {connected.map((platform) => {
+                    const info = platformInfo(platform);
+                    return (
+                      <button
+                        key={platform}
+                        type="button"
+                        className="platform-toggle"
+                        style={{ '--chip': info.color } as React.CSSProperties}
+                        aria-pressed={pillar.platforms?.includes(platform) ?? false}
+                        aria-label={info.label}
+                        title={info.label}
+                        disabled={readOnly}
+                        onClick={() => togglePlatform(pillar, platform)}
+                      >
+                        <PlatformIcon platform={platform} />
+                      </button>
+                    );
+                  })}
+                </span>
+              </div>
+              <ul className="idea-list">
+                {backlog.map((idea) => (
+                  <li key={idea.id}>
+                    <span>{idea.title}</span>
+                    <span className="badge">{idea.status}</span>
+                  </li>
+                ))}
+              </ul>
+              {!readOnly && (
+                <form className="add add-small" onSubmit={(e) => addIdea(e, pillar.id)}>
+                  <input
+                    aria-label={`New idea for ${pillar.name}`}
+                    placeholder="Add an idea"
+                    value={drafts[pillar.id] ?? ''}
+                    onChange={(e) => setDrafts({ ...drafts, [pillar.id]: e.target.value })}
+                  />
+                  <button type="submit">Add</button>
+                </form>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,18 @@
+[
+  { "accountId": "ig-main", "date": "2026-11-24", "followers": 4120, "source": "vidiq" },
+  { "accountId": "ig-main", "date": "2026-11-28", "followers": 4188, "source": "vidiq" },
+  { "accountId": "ig-main", "date": "2026-12-02", "followers": 4240, "source": "vidiq" },
+  { "accountId": "ig-main", "date": "2026-12-06", "followers": 4395, "source": "vidiq" },
+  { "accountId": "ig-main", "date": "2026-12-10", "followers": 4610, "source": "vidiq" },
+  { "accountId": "ig-main", "date": "2026-12-14", "followers": 4702, "source": "vidiq" },
+  { "accountId": "ig-main", "date": "2026-12-18", "followers": 4795, "source": "vidiq" },
+  { "accountId": "ig-main", "date": "2026-12-21", "followers": 4868, "source": "vidiq" },
+  { "accountId": "tt-main", "date": "2026-11-24", "followers": 1310, "source": "chrome" },
+  { "accountId": "tt-main", "date": "2026-11-28", "followers": 1322, "source": "chrome" },
+  { "accountId": "tt-main", "date": "2026-12-02", "followers": 1340, "source": "chrome" },
+  { "accountId": "tt-main", "date": "2026-12-06", "followers": 1338, "source": "chrome" },
+  { "accountId": "tt-main", "date": "2026-12-10", "followers": 1401, "source": "chrome" },
+  { "accountId": "tt-main", "date": "2026-12-14", "followers": 1466, "source": "chrome" },
+  { "accountId": "tt-main", "date": "2026-12-18", "followers": 1480, "source": "chrome" },
+  { "accountId": "tt-main", "date": "2026-12-21", "followers": 1497, "source": "chrome" }
+]

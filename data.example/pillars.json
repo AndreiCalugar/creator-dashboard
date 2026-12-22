@@ -1,0 +1,35 @@
+[
+  {
+    "id": "build",
+    "name": "Build in public",
+    "description": "Real work on real projects: what I shipped and how.",
+    "color": "#f59e0b",
+    "targetPerWeek": 2,
+    "platforms": [
+      "instagram",
+      "tiktok"
+    ]
+  },
+  {
+    "id": "teach",
+    "name": "Quick tutorials",
+    "description": "One trick or workflow, explained in under a minute.",
+    "color": "#38bdf8",
+    "targetPerWeek": 2,
+    "platforms": [
+      "instagram",
+      "tiktok"
+    ]
+  },
+  {
+    "id": "opinion",
+    "name": "Opinions",
+    "description": "A clear take on tools and trends in the niche.",
+    "color": "#a78bfa",
+    "targetPerWeek": 1,
+    "platforms": [
+      "instagram",
+      "tiktok"
+    ]
+  }
+]

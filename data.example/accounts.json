@@ -1,0 +1,4 @@
+[
+  { "id": "ig-main", "platform": "instagram", "handle": "@example.creator", "url": "https://www.instagram.com/example.creator/", "source": "vidiq" },
+  { "id": "tt-main", "platform": "tiktok", "handle": "@example.creator", "url": "https://www.tiktok.com/@example.creator", "source": "chrome" }
+]

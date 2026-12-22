@@ -1,0 +1,160 @@
+[
+  {
+    "id": "idea-in1",
+    "title": "Saved from www.instagram.com",
+    "status": "inbox",
+    "origin": "research",
+    "referenceUrl": "https://www.instagram.com/reel/EXAMPLE2/",
+    "createdAt": "2026-12-21T08:00:00Z"
+  },
+  {
+    "id": "idea-in2",
+    "title": "Something about why I stopped using templates",
+    "status": "inbox",
+    "origin": "own",
+    "createdAt": "2026-12-20T21:10:00Z"
+  },
+  {
+    "id": "trial-05",
+    "title": "Captions in 30 seconds",
+    "hook": "Captions in 30 seconds, no plugins",
+    "status": "posted",
+    "origin": "own",
+    "platforms": [
+      "instagram"
+    ],
+    "trial": true,
+    "variant": "Speed claim",
+    "verdict": "Under half the median after four days. Hook too generic.",
+    "trialResult": "dropped",
+    "postIds": [
+      "instagram:ex-105"
+    ],
+    "postedOn": [
+      "instagram"
+    ],
+    "createdAt": "2026-12-08T09:00:00Z"
+  },
+  {
+    "id": "trial-04",
+    "title": "Blurry exports fix",
+    "hook": "The one setting that fixes blurry exports",
+    "status": "posted",
+    "origin": "own",
+    "platforms": [
+      "instagram"
+    ],
+    "trial": true,
+    "variant": "Result first",
+    "verdict": "4x the account median with strong saves. Posted to the main feed.",
+    "trialResult": "promoted",
+    "postIds": [
+      "instagram:ex-107"
+    ],
+    "postedOn": [
+      "instagram"
+    ],
+    "createdAt": "2026-12-10T09:00:00Z"
+  },
+  {
+    "id": "trial-02",
+    "title": "Batch a week of reels",
+    "hook": "I only film on Mondays. Here's why",
+    "pillarId": "build",
+    "status": "scripted",
+    "origin": "own",
+    "platforms": [
+      "instagram"
+    ],
+    "trial": true,
+    "variant": "Curiosity hook",
+    "createdAt": "2026-12-19T09:05:00Z"
+  },
+  {
+    "id": "trial-01",
+    "title": "Batch a week of reels",
+    "hook": "Seven reels, one afternoon",
+    "pillarId": "build",
+    "status": "scripted",
+    "origin": "own",
+    "platforms": [
+      "instagram"
+    ],
+    "trial": true,
+    "variant": "Number in the hook",
+    "createdAt": "2026-12-19T09:00:00Z"
+  },
+  {
+    "id": "idea-01",
+    "title": "My full setup, from recording to posting",
+    "hook": "This is every tool I use, in 40 seconds",
+    "pillarId": "build",
+    "status": "idea",
+    "origin": "own",
+    "createdAt": "2026-12-19T10:00:00Z"
+  },
+  {
+    "id": "idea-02",
+    "title": "Three export mistakes that kill quality",
+    "hook": "Your videos look soft because of this",
+    "pillarId": "teach",
+    "status": "idea",
+    "origin": "research",
+    "referenceUrl": "https://www.instagram.com/reel/EXAMPLE/",
+    "notes": "Reference opens on the bad result first, then the fix. 12x that account's usual views.",
+    "createdAt": "2026-12-18T16:30:00Z"
+  },
+  {
+    "id": "idea-03",
+    "title": "Is posting daily still worth it?",
+    "pillarId": "opinion",
+    "status": "idea",
+    "origin": "own",
+    "createdAt": "2026-12-16T09:00:00Z"
+  },
+  {
+    "id": "idea-04",
+    "title": "How I batch a week of reels in one day",
+    "hook": "Seven reels, one afternoon",
+    "pillarId": "build",
+    "status": "scripted",
+    "origin": "own",
+    "createdAt": "2026-12-12T09:00:00Z"
+  },
+  {
+    "id": "idea-05",
+    "title": "Fix your audio with one free filter",
+    "pillarId": "teach",
+    "status": "scripted",
+    "origin": "research",
+    "referenceUrl": "https://www.tiktok.com/@example/video/EXAMPLE",
+    "createdAt": "2026-12-11T09:00:00Z"
+  },
+  {
+    "id": "idea-06",
+    "title": "Week 8: what the numbers say",
+    "pillarId": "build",
+    "status": "filmed",
+    "origin": "own",
+    "createdAt": "2026-12-09T09:00:00Z"
+  },
+  {
+    "id": "idea-07",
+    "title": "The hook formula I keep reusing",
+    "hook": "Steal this first sentence",
+    "pillarId": "teach",
+    "status": "posted",
+    "origin": "own",
+    "createdAt": "2026-12-05T09:00:00Z",
+    "trial": true,
+    "variant": "Direct command"
+  },
+  {
+    "id": "idea-08",
+    "title": "I rebuilt my editing workflow in one afternoon",
+    "pillarId": "build",
+    "status": "posted",
+    "origin": "own",
+    "createdAt": "2026-12-01T09:00:00Z"
+  }
+]
