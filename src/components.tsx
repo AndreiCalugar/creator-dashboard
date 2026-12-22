@@ -70,6 +70,13 @@ export function Sparkline({ values }: { values: number[] }) {
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <p className="empty">{children}</p>;
+/** An empty page says what belongs here and offers the next step. */
+export function Empty({ title, children, action }: { title?: string; children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="empty">
+      {title && <p className="empty-title">{title}</p>}
+      <p>{children}</p>
+      {action && <div className="empty-action">{action}</div>}
+    </div>
+  );
 }

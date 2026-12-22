@@ -2003,3 +2003,162 @@ nav {
 nav a {
   white-space: nowrap;
 }
+
+/* ---------- First run: setup checklist and empty states ---------- */
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.banner p {
+  margin: 0;
+  flex: 1 1 320px;
+}
+
+.empty p {
+  margin: 0 auto;
+  max-width: 52ch;
+}
+
+.empty .empty-title {
+  margin-bottom: 6px;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.empty-action {
+  margin-top: 16px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.setup {
+  margin-bottom: 28px;
+  padding: 20px 22px 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.setup header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.setup h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  letter-spacing: -0.01em;
+}
+
+.setup-count {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.setup > p {
+  margin: 6px 0 10px;
+  max-width: 64ch;
+}
+
+.setup ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.setup li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.setup li p {
+  margin: 0;
+}
+
+.setup-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.setup-title {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.setup li.is-next .setup-title {
+  color: var(--text);
+}
+
+.setup li.is-next .setup-mark {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.setup li.is-done .setup-mark {
+  background: color-mix(in srgb, var(--up) 18%, transparent);
+  border-color: transparent;
+  color: var(--up);
+}
+
+.setup li.is-done .setup-title {
+  text-decoration: line-through;
+  text-decoration-color: var(--line);
+}
+
+.setup-act {
+  flex: none;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+
+.setup-act button.ask {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #14100c;
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .setup li {
+    flex-wrap: wrap;
+  }
+
+  .setup-act {
+    flex-basis: 100%;
+    justify-items: start;
+    padding-left: 42px;
+  }
+}

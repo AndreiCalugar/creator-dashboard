@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Empty } from '../components';
+import { AskClaude, Empty } from '../components';
 import { useCollection } from '../data/store';
 import type { Account, Idea, Pillar, Platform, Post } from '../data/types';
 import { PlatformIcon } from '../PlatformIcon';
@@ -97,7 +97,17 @@ export function Pillars() {
       )}
 
       {!pillars.loading && pillars.items.length === 0 && (
-        <Empty>No pillars yet. Add one above, or ask Claude to run /setup.</Empty>
+        <Empty
+          title="No pillars yet"
+          action={
+            pillars.mode === 'local' && (
+              <AskClaude prompt="Suggest content pillars for my creator dashboard">Suggest pillars</AskClaude>
+            )
+          }
+        >
+          Pillars are the three to five topics you keep coming back to. Every idea and post belongs to one, and
+          each has a weekly target. Add one above, or let Claude propose them from your recent posts.
+        </Empty>
       )}
 
       <div className="pillars">

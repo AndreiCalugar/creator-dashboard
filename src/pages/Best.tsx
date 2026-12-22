@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Empty, PillarChip } from '../components';
+import { AskClaude, Empty, PillarChip } from '../components';
 import { useCollection } from '../data/store';
 import type { Account, Pillar, Post } from '../data/types';
 import { daysAgo, fmt, fmtDate, median, medianViewsByAccount } from '../lib';
@@ -22,7 +22,28 @@ export function Best() {
   const error = accounts.error ?? posts.error ?? pillars.error;
   if (error) return <p className="error">{error}</p>;
   if (accounts.loading || posts.loading) return null;
-  if (posts.items.length === 0) return <Empty>No posts yet. Ask Claude to sync the dashboard.</Empty>;
+  if (posts.items.length === 0) {
+    return (
+      <>
+        <div className="page-head">
+          <h1>Best posts</h1>
+        </div>
+        <Empty
+          title="No posts to rank yet"
+          action={
+            accounts.items.length > 0 ? (
+              <AskClaude prompt="Sync my creator dashboard">Sync now</AskClaude>
+            ) : (
+              <a href="#overview">Connect an account first</a>
+            )
+          }
+        >
+          This page ranks every post against the usual views of its own account, so you can see what to make
+          more of. It fills in after the first sync.
+        </Empty>
+      </>
+    );
+  }
 
   const medians = medianViewsByAccount(posts.items);
   // A post needs a full day of views before the comparison is fair.

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AskClaude } from './components';
 import { useCollection } from './data/store';
 import type { Account } from './data/types';
 import { Best } from './pages/Best';
@@ -49,10 +50,14 @@ export function App() {
       </header>
 
       {!loading && mode === 'example' && (
-        <p className="banner">
-          This is example data, so it is read-only. Open this folder in Claude and run <code>/setup</code> to
-          connect your own accounts.
-        </p>
+        <div className="banner">
+          <p>
+            <strong>You are looking at example data.</strong> To use your own, open this folder in Claude and
+            paste the line this button copies. Claude connects your accounts, proposes your pillars and fills
+            the idea board.
+          </p>
+          <AskClaude prompt="Set up my creator dashboard">Set up with Claude</AskClaude>
+        </div>
       )}
 
       <main>

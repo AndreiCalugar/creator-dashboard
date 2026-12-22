@@ -14,7 +14,7 @@ export function Overview() {
   const error =
     accounts.error ?? snapshots.error ?? posts.error ?? pillars.error ?? ideas.error;
   if (error) return <p className="error">{error}</p>;
-  if (accounts.loading || snapshots.loading) return null;
+  if (accounts.loading || snapshots.loading || posts.loading || pillars.loading || ideas.loading) return null;
 
   const historyOf = (id: string) =>
     snapshots.items.filter((s) => s.accountId === id).sort((a, b) => a.date.localeCompare(b.date));
@@ -26,6 +26,44 @@ export function Overview() {
   const waiting = ideas.items.filter((idea) => idea.status !== 'posted' && idea.status !== 'inbox').length;
   const running = ideas.items.filter((idea) => idea.trial && idea.status === 'posted' && !idea.trialResult).length;
   const lastSync = snapshots.items.map((s) => s.date).sort().at(-1);
+
+  // First run: each step is done once its data exists, so the list follows what Claude has written.
+  const local = accounts.mode === 'local';
+  const steps = [
+    {
+      title: 'Connect your accounts',
+      detail: 'Claude reads each one through vidIQ or Chrome. You sign in yourself; it never sees a password.',
+      done: accounts.items.length > 0,
+      prompt: 'Set up my creator dashboard',
+      action: 'Connect accounts',
+    },
+    {
+      title: 'Bring in your posts',
+      detail: 'The first sync pulls your recent posts and follower counts.',
+      done: posts.items.length > 0,
+      prompt: 'Sync my creator dashboard',
+      action: 'Sync now',
+    },
+    {
+      title: 'Choose your pillars',
+      detail: 'Claude reads your recent posts and proposes three to five topics. You edit or accept them.',
+      done: pillars.items.length > 0,
+      prompt: 'Suggest content pillars for my creator dashboard',
+      action: 'Suggest pillars',
+      byHand: { href: '#pillars', label: 'or add them by hand' },
+    },
+    {
+      title: 'Fill the idea board',
+      detail: 'Claude drafts five ideas per pillar from your own best posts.',
+      done: ideas.items.length > 0,
+      prompt: 'Fill my idea board from my best posts',
+      action: 'Suggest ideas',
+      byHand: { href: '#ideas', label: 'or write your own' },
+    },
+  ];
+  const doneCount = steps.filter((step) => step.done).length;
+  const next = steps.findIndex((step) => !step.done);
+  const fresh = local && accounts.items.length === 0;
 
   const connected = new Set(accounts.items.map((account) => account.platform));
   const available = PLATFORMS.filter((platform) => !connected.has(platform.id));
@@ -40,6 +78,48 @@ export function Overview() {
         </div>
       </div>
 
+      {local && next !== -1 && (
+        <section className="setup" aria-label="Get set up">
+          <header>
+            <h2>{fresh ? 'Start with your accounts' : 'Finish setting up'}</h2>
+            <span className="setup-count">
+              {doneCount} of {steps.length} done
+            </span>
+          </header>
+          <p className="muted">
+            Each button copies one line. Paste it into Claude with this folder open, and this list updates as
+            Claude works.
+          </p>
+          <ol>
+            {steps.map((step, index) => (
+              <li key={step.title} className={step.done ? 'is-done' : index === next ? 'is-next' : undefined}>
+                <span className="setup-mark" aria-hidden="true">
+                  {step.done ? '✓' : index + 1}
+                </span>
+                <div className="grow">
+                  <p className="setup-title">
+                    {step.title}
+                    {step.done && <span className="visually-hidden"> (done)</span>}
+                  </p>
+                  <p className="muted small">{step.detail}</p>
+                </div>
+                {index === next && (
+                  <div className="setup-act">
+                    <AskClaude prompt={step.prompt}>{step.action}</AskClaude>
+                    {step.byHand && (
+                      <a className="small" href={step.byHand.href}>
+                        {step.byHand.label}
+                      </a>
+                    )}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {!fresh && (
       <div className="stats-row">
         <div className="stat">
           <p className="big">{fmt(audience)}</p>
@@ -58,8 +138,9 @@ export function Overview() {
           <p className="muted">tests running</p>
         </div>
       </div>
+      )}
 
-      <h2 className="section">Your accounts</h2>
+      {accounts.items.length > 0 && <h2 className="section">Your accounts</h2>}
       <div className="tiles">
         {accounts.items.map((account) => {
           const info = platformInfo(account.platform);
@@ -110,7 +191,7 @@ export function Overview() {
 
       {available.length > 0 && (
         <>
-          <h2 className="section">Connect more</h2>
+          <h2 className="section">{fresh ? 'Platforms you can connect' : 'Connect more'}</h2>
           <p className="muted section-note">
             Claude connects accounts for you. Pick one, paste the copied line into Claude, and it will check how
             it can read that account and add it here.
@@ -132,6 +213,7 @@ export function Overview() {
         </>
       )}
 
+      {!fresh && (
       <div className="two-col">
         <section>
           <h2 className="section">Best post this week</h2>
@@ -160,14 +242,18 @@ export function Overview() {
               </p>
             </div>
           ) : (
-            <p className="empty">Nothing posted in the last 7 days.</p>
+            <p className="empty">Nothing posted in the last 7 days. The next sync adds new posts here.</p>
           )}
         </section>
 
         <section>
           <h2 className="section">Pillars this week</h2>
           <div className="tile">
-            {pillars.items.length === 0 && <p className="muted">No pillars yet.</p>}
+            {pillars.items.length === 0 && (
+              <p className="muted">
+                No pillars yet. <a href="#pillars">Add your pillars</a> to see how the week splits between them.
+              </p>
+            )}
             {pillars.items.map((pillar) => {
               // Cross-posts would count twice, so use the busiest account.
               const perAccount = new Map<string, number>();
@@ -195,6 +281,7 @@ export function Overview() {
           </div>
         </section>
       </div>
+      )}
     </>
   );
 }

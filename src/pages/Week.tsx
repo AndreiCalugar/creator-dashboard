@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Avatar, Empty, PillarChip, SourceBadge, Sparkline } from '../components';
+import { AskClaude, Avatar, Empty, PillarChip, SourceBadge, Sparkline } from '../components';
 import { PlatformIcon } from '../PlatformIcon';
 import { useCollection } from '../data/store';
 import type { Account, Idea, Pillar, Post } from '../data/types';
@@ -371,7 +371,27 @@ export function Week() {
         </span>
       </p>
 
-      {weekPosts.length === 0 && videos.length === 0 && <Empty>Nothing was posted in this week.</Empty>}
+      {weekPosts.length === 0 &&
+        videos.length === 0 &&
+        (posts.items.length === 0 ? (
+          <Empty
+            title="No posts yet"
+            action={
+              accounts.items.length > 0 ? (
+                <AskClaude prompt="Sync my creator dashboard">Sync now</AskClaude>
+              ) : (
+                <a href="#overview">Connect an account first</a>
+              )
+            }
+          >
+            Each week shows what you posted, where it went out and how it did against your usual views. It
+            fills in after the first sync.
+          </Empty>
+        ) : (
+          <Empty title="Nothing was posted in this week" action={<a href="#ideas">Open the idea board</a>}>
+            Give an idea a planned day and it shows up here as a faded icon until it is posted.
+          </Empty>
+        ))}
 
       {mode === 'video' && (
         <div className="cards">

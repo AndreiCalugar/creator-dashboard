@@ -34,14 +34,22 @@ npm run dev
 ```
 
 Open the address it prints. You will see example data. To use your own, open the folder in
-Claude and type:
+Claude and say:
 
 ```
-/setup
+Set up my creator dashboard
 ```
 
-Claude asks which accounts to monitor and what your content pillars are, creates your
-`data/` folder, runs a first sync and opens the dashboard.
+The Overview page then shows a four-step list that ticks itself off as Claude works:
+
+1. **Connect your accounts.** You say which ones; you sign in yourself where needed.
+2. **Bring in your posts.** A first sync of recent posts and follower counts.
+3. **Choose your pillars.** Claude proposes three to five from what you already post, and
+   you edit or accept them.
+4. **Fill the idea board.** Claude drafts ideas per pillar from your own best posts.
+
+You can stop after any step and pick it up later; each step has a button that copies the
+line to paste into Claude.
 
 ## Day to day
 
@@ -65,7 +73,8 @@ ideas and pillars in the dashboard itself.
 | `data.example/` | Fake sample data shown before setup | Yes |
 
 Updating the dashboard with `git pull` does not touch `data/`. To back it up or use it on a
-second computer, copy the folder yourself or keep it in a private cloud folder.
+second computer, copy the folder yourself, or keep it in a private cloud folder and start the
+dashboard with `CREATOR_DATA_DIR=/path/to/that/folder npm run dev`.
 
 No passwords or API keys are stored. Claude reads your numbers through connectors you have
 already signed in to.

@@ -5,7 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
-const dataDir = path.join(root, 'data');
+// CREATOR_DATA_DIR lets you keep your data somewhere else (a synced folder, a test folder).
+const dataDir = process.env.CREATOR_DATA_DIR ? path.resolve(process.env.CREATOR_DATA_DIR) : path.join(root, 'data');
 const exampleDir = path.join(root, 'data.example');
 
 const COLLECTIONS = ['accounts', 'snapshots', 'posts', 'pillars', 'ideas'];

@@ -610,7 +610,21 @@ export function Pipeline() {
       </div>
 
       {wall.length === 0 ? (
-        <Empty>{ideas.items.length === 0 ? 'No ideas yet. Dump the first one above.' : 'Nothing here with these filters.'}</Empty>
+        ideas.items.length === 0 ? (
+          <Empty
+            title="Your board is empty"
+            action={
+              ideas.mode === 'local' && (
+                <AskClaude prompt="Fill my idea board from my best posts">Suggest ideas</AskClaude>
+              )
+            }
+          >
+            Type a thought or paste a link in the box above and it lands in your inbox. Or let Claude draft
+            ideas for each pillar from the posts that worked best for you.
+          </Empty>
+        ) : (
+          <Empty>Nothing here with these filters.</Empty>
+        )
       ) : (
         WALL_GROUPS.map((group) => {
           const cards = wall.filter((idea) => group.stages.includes(idea.status));
