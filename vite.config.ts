@@ -1,6 +1,6 @@
 import { defineConfig, type Connect, type Plugin, type ViteDevServer } from 'vite';
 import react from '@vitejs/plugin-react';
-import { spawn, type ChildProcess } from 'node:child_process';
+import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -108,6 +108,9 @@ const MEDIA_TYPES: Record<string, string> = {
 const localOrigin = (origin?: string) =>
   !origin || /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin);
 
+/** Set once the dev server is up: tells open pages that a piece's files changed. */
+let filesChanged: (id: string) => void = () => {};
+
 const files: Connect.NextHandleFunction = (req, res) => {
   let parts: string[];
   try {
@@ -180,6 +183,7 @@ const files: Connect.NextHandleFunction = (req, res) => {
     req.pipe(out);
     out.on('finish', () => {
       fs.renameSync(`${file}.part`, file);
+      filesChanged(id);
       send(res, 200, '{"ok":true}');
     });
     const fail = () => {
@@ -234,8 +238,9 @@ interface QueuedRequest {
   result?: string;
 }
 
-const auto: { child: ChildProcess | null; lastError: string; notify: () => void } = {
+const auto: { child: ChildProcess | null; checking: boolean; lastError: string; notify: () => void } = {
   child: null,
+  checking: false,
   lastError: '',
   notify: () => {},
 };
@@ -272,8 +277,67 @@ const waiting = () =>
     (request) => request.status === 'pending' && !request.needsChat && autoOk(request.prompt),
   );
 
+// The dashboard may itself have been started from inside a Claude session. Its session variables
+// would confuse a new run, so the run gets a clean environment.
+function cleanEnv(bin: string): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { CREATOR_DATA_DIR: dataDir };
+  for (const [key, value] of Object.entries(process.env)) {
+    if (!/^(CLAUDE|ANTHROPIC_|AI_AGENT$|__CF)/.test(key) || key === 'CLAUDE_CODE_OAUTH_TOKEN') env[key] = value;
+  }
+  env.PATH = [path.dirname(bin), env.PATH].filter(Boolean).join(path.delimiter);
+  return env;
+}
+
+/** Hands requests back to the user with the reason, when a run could not take them. */
+function handBack(ids: Set<string>, reason: string) {
+  const all = readJson<QueuedRequest[]>(requestsFile(), []);
+  const left = all.filter((request) => ids.has(request.id) && request.status === 'pending' && !request.needsChat);
+  for (const request of left) {
+    request.needsChat = true;
+    request.result = reason;
+  }
+  if (left.length > 0) fs.writeFileSync(requestsFile(), JSON.stringify(all, null, 2) + '\n');
+  return left.length;
+}
+
+const NOT_SUBSCRIPTION =
+  'Auto-run did not start: Claude Code is not signed in with a Claude subscription, so the run would be billed per use. Run "claude auth login" in a terminal, then try again.';
+
+/**
+ * Background runs should use the plan the user already pays for. Signed in any other way (an API
+ * key, a Console account) every run is billed per use, so auto-run refuses unless the user has set
+ * "autoRunPayPerUse": true in data/settings.json.
+ */
+function onSubscription(bin: string, env: NodeJS.ProcessEnv): Promise<boolean> {
+  if (readJson<{ autoRunPayPerUse?: boolean }>(settingsFile(), {}).autoRunPayPerUse === true) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    execFile(bin, ['auth', 'status'], { env, cwd: root, timeout: 20_000 }, (_error, stdout) => {
+      try {
+        const status = JSON.parse(stdout) as { loggedIn?: boolean; authMethod?: string };
+        resolve(status.loggedIn === true && status.authMethod === 'claude.ai');
+      } catch {
+        resolve(false);
+      }
+    });
+  });
+}
+
+interface RunRecord {
+  at: string;
+  requests: string[];
+  ok: boolean;
+  seconds: number;
+  turns?: number;
+  model?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  /** What the run would have cost at list prices. On a subscription this is not charged. */
+  listPriceUsd?: number;
+}
+const runsFile = () => path.join(dataDir, 'runs.json');
+
 function autoRun() {
-  if (auto.child || !fs.existsSync(dataDir) || !autoEnabled()) return;
+  if (auto.child || auto.checking || !fs.existsSync(dataDir) || !autoEnabled()) return;
   const batch = waiting();
   if (batch.length === 0) return;
   const bin = findClaude();
@@ -281,17 +345,32 @@ function autoRun() {
     auto.lastError = 'Claude Code is not installed on this computer.';
     return auto.notify();
   }
+  const env = cleanEnv(bin);
+  auto.checking = true;
+  void onSubscription(bin, env).then((ok) => {
+    auto.checking = false;
+    if (!ok) {
+      handBack(new Set(batch.map((request) => request.id)), NOT_SUBSCRIPTION);
+      auto.lastError = NOT_SUBSCRIPTION;
+      return auto.notify();
+    }
+    startRun(bin, env, batch);
+  });
+}
 
-  // The dashboard may itself have been started from inside a Claude session. Its session variables
-  // would confuse a new run, so the run gets a clean environment.
-  const env: NodeJS.ProcessEnv = { CREATOR_DATA_DIR: dataDir };
-  for (const [key, value] of Object.entries(process.env)) {
-    if (!/^(CLAUDE|ANTHROPIC_|AI_AGENT$|__CF)/.test(key) || key === 'CLAUDE_CODE_OAUTH_TOKEN') env[key] = value;
-  }
-  env.PATH = [path.dirname(bin), env.PATH].filter(Boolean).join(path.delimiter);
-
+function startRun(bin: string, env: NodeJS.ProcessEnv, batch: QueuedRequest[]) {
+  if (auto.child) return;
+  const started = Date.now();
   let output = '';
-  const child = spawn(bin, ['-p', AUTO_PROMPT, '--permission-mode', 'acceptEdits', '--allowedTools', ...AUTO_TOOLS, ...autoAllow()], {
+  // With CREATOR_DATA_DIR the data is not in ./data, so the run is told where it is and let in.
+  const elsewhere = path.resolve(dataDir) !== path.join(root, 'data');
+  const prompt = elsewhere
+    ? `${AUTO_PROMPT} The data folder for this dashboard is ${dataDir}: wherever a skill says data/, read and write there, never ./data.`
+    : AUTO_PROMPT;
+  const args = ['-p', prompt, '--output-format', 'json', '--permission-mode', 'acceptEdits'];
+  if (elsewhere) args.push('--add-dir', dataDir);
+  args.push('--allowedTools', ...AUTO_TOOLS, ...autoAllow());
+  const child = spawn(bin, args, {
     cwd: root,
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -299,34 +378,64 @@ function autoRun() {
   auto.child = child;
   auto.lastError = '';
   auto.notify();
-  const keep = (chunk: Buffer) => {
-    output = (output + chunk.toString()).slice(-6000);
-  };
-  child.stdout?.on('data', keep);
-  child.stderr?.on('data', keep);
+  // stdout is one JSON object with the result and what the run used; stderr is plain text.
+  let errors = '';
+  child.stdout?.on('data', (chunk: Buffer) => {
+    if (output.length < 2_000_000) output += chunk.toString();
+  });
+  child.stderr?.on('data', (chunk: Buffer) => {
+    errors = (errors + chunk.toString()).slice(-4000);
+  });
   const timer = setTimeout(() => child.kill(), AUTO_TIMEOUT);
 
   const finish = (problem?: string) => {
     if (auto.child !== child) return;
     clearTimeout(timer);
     auto.child = null;
-    fs.appendFileSync(path.join(dataDir, 'autorun.log'), `\n--- ${new Date().toISOString()} ---\n${output}\n`);
-    // Whatever this run was started for and did not finish goes back to the user.
-    const ids = new Set(batch.map((request) => request.id));
-    const all = readJson<QueuedRequest[]>(requestsFile(), []);
-    const left = all.filter((request) => ids.has(request.id) && request.status === 'pending' && !request.needsChat);
-    if (left.length > 0) {
-      const signedOut = /auth login|Failed to authenticate|not logged in/i.test(output);
-      const reason = signedOut
-        ? 'Claude Code is signed out on this computer. Run "claude auth login" in a terminal, then try again.'
-        : (problem ?? 'Auto-run could not finish this one. Paste the line into Claude.');
-      auto.lastError = signedOut || problem ? reason : '';
-      for (const request of left) {
-        request.needsChat = true;
-        request.result = reason;
-      }
-      fs.writeFileSync(requestsFile(), JSON.stringify(all, null, 2) + '\n');
+
+    interface Report {
+      result?: string;
+      is_error?: boolean;
+      num_turns?: number;
+      total_cost_usd?: number;
+      usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number };
+      modelUsage?: Record<string, unknown>;
     }
+    let report: Report = {};
+    try {
+      report = JSON.parse(output) as Report;
+    } catch {
+      // Not JSON: the run died before it could report. The text is kept in the log below.
+    }
+    const text = report.result ?? output.slice(-4000);
+    fs.appendFileSync(path.join(dataDir, 'autorun.log'), `\n--- ${new Date().toISOString()} ---\n${text}\n${errors}`);
+
+    const ids = new Set(batch.map((request) => request.id));
+    const signedOut = /auth login|Failed to authenticate|not logged in/i.test(text + errors) && !report.usage;
+    const reason = signedOut
+      ? 'Claude Code is signed out on this computer. Run "claude auth login" in a terminal, then try again.'
+      : (problem ?? 'Auto-run could not finish this one. Paste the line into Claude.');
+    // Whatever this run was started for and did not finish goes back to the user.
+    const left = handBack(ids, reason);
+    auto.lastError = left > 0 && (signedOut || problem) ? reason : '';
+
+    const usage = report.usage;
+    const record: RunRecord = {
+      at: new Date(started).toISOString(),
+      requests: batch.map((request) => request.prompt),
+      ok:
+        left === 0 &&
+        report.is_error !== true &&
+        !readJson<QueuedRequest[]>(requestsFile(), []).some((request) => ids.has(request.id) && request.status === 'failed'),
+      seconds: Math.round((Date.now() - started) / 1000),
+      turns: report.num_turns,
+      model: Object.keys(report.modelUsage ?? {})[0],
+      inputTokens: usage && (usage.input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0),
+      outputTokens: usage?.output_tokens,
+      listPriceUsd: report.total_cost_usd,
+    };
+    fs.writeFileSync(runsFile(), JSON.stringify([...readJson<RunRecord[]>(runsFile(), []), record].slice(-200), null, 2) + '\n');
+
     auto.notify();
     autoRun(); // anything queued while it was working
   };
@@ -334,14 +443,24 @@ function autoRun() {
   child.on('close', () => finish());
 }
 
-const autoStatus = () =>
-  JSON.stringify({
+const autoStatus = () => {
+  const runs = readJson<RunRecord[]>(runsFile(), []);
+  const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const week = runs.filter((run) => run.at >= weekAgo);
+  return JSON.stringify({
     available: findClaude() !== null,
     enabled: autoEnabled(),
-    running: auto.child !== null,
+    running: auto.child !== null || auto.checking,
     lastError: auto.lastError,
     vidiq: autoAllow().some((tool) => /vidiq/i.test(tool)),
+    lastRun: runs.at(-1) ?? null,
+    week: {
+      runs: week.length,
+      seconds: week.reduce((sum, run) => sum + run.seconds, 0),
+      listPriceUsd: week.reduce((sum, run) => sum + (run.listPriceUsd ?? 0), 0),
+    },
   });
+};
 
 const autorun: Connect.NextHandleFunction = (req, res) => {
   if (!fs.existsSync(dataDir)) return send(res, 409, '{"error":"run setup first"}');
@@ -384,7 +503,7 @@ const autorun: Connect.NextHandleFunction = (req, res) => {
 function watchData(server: ViteDevServer) {
   server.watcher.add(dataDir);
   const notify = (all: boolean) => (file: string) => {
-    if (!file.startsWith(dataDir) || !file.endsWith('.json') || path.basename(file) === 'settings.json') return;
+    if (!file.startsWith(dataDir) || !file.endsWith('.json') || ['settings.json', 'runs.json'].includes(path.basename(file))) return;
     server.ws.send({ type: 'custom', event: 'data:changed', data: { name: all ? '*' : path.basename(file, '.json') } });
   };
   server.watcher.on('change', notify(false));
@@ -393,6 +512,7 @@ function watchData(server: ViteDevServer) {
 
   // A new cut from Claude, or a dropped file, refreshes the Focus screen of that piece.
   const projects = path.join(dataDir, 'projects') + path.sep;
+  filesChanged = (id) => server.ws.send({ type: 'custom', event: 'files:changed', data: { id } });
   const notifyFiles = (file: string) => {
     if (!file.startsWith(projects) || file.endsWith('.part')) return;
     server.ws.send({ type: 'custom', event: 'files:changed', data: { id: file.slice(projects.length).split(path.sep)[0] } });

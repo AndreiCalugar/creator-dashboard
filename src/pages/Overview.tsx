@@ -3,6 +3,7 @@ import { useCollection } from '../data/store';
 import type { Account, Idea, Pillar, Post, Snapshot } from '../data/types';
 import { daysAgo, fmt, fmtDate } from '../lib';
 import { PLATFORMS, platformInfo } from '../platforms';
+import { AutoRunHint } from '../queue';
 import { Today } from './Today';
 
 export function Overview() {
@@ -91,6 +92,7 @@ export function Overview() {
             Each button adds a request for Claude and copies one line. Paste that line into Claude with this
             folder open, and this list updates as Claude works.
           </p>
+          <AutoRunHint />
           <ol>
             {steps.map((step, index) => (
               <li key={step.title} className={step.done ? 'is-done' : index === next ? 'is-next' : undefined}>

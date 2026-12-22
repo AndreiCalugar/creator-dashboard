@@ -51,6 +51,7 @@ export function useCollection<T>(name: CollectionName) {
   const save = useCallback(
     async (next: T[]) => {
       const previous = current.current;
+      current.current = next;
       setItems(next);
       try {
         const response = await fetch(`/api/data/${name}`, {
@@ -68,5 +69,8 @@ export function useCollection<T>(name: CollectionName) {
     [name],
   );
 
-  return { items, mode, loading, error, save };
+  /** Saves a change computed from the latest items, so two quick edits never overwrite each other. */
+  const change = useCallback((fn: (items: T[]) => T[]) => save(fn(current.current)), [save]);
+
+  return { items, mode, loading, error, save, change };
 }

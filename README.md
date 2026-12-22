@@ -118,6 +118,12 @@ refining a piece, finding formats and sorting the inbox.
   your vidIQ tools?"). Allow only the ones that read numbers, such as the `…_my_account_analytics`
   and `…_my_post_analytics` tools, never ones that post, reply or generate. Accounts read
   through Chrome are skipped in a background run.
+- **It only runs on a Claude subscription sign-in.** If Claude Code is signed in another way
+  (an API key or a Console account), every run would be billed per use, so auto-run refuses to
+  start and says so. Set `"autoRunPayPerUse": true` in `data/settings.json` if that is what
+  you want.
+- **What each run used** is shown in the "For Claude" list and kept in `data/runs.json`: how
+  long it took, steps, tokens and what it would have cost at list prices.
 - Each run's output is appended to `data/autorun.log`.
 
 ## License

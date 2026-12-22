@@ -32,7 +32,11 @@ export function AskClaude({ prompt, children }: { prompt: string; children: stri
   const queued = queue.enabled && queue.pending.some((request) => request.prompt === prompt);
   const alone = queue.runsAlone(prompt);
   const stuck = queue.pending.some((request) => request.prompt === prompt && request.needsChat);
+  // Why the last try did not work: a request handed back for the paste, or one that failed.
+  const last = queue.pending.find((request) => request.prompt === prompt) ?? queue.finished.find((request) => request.prompt === prompt);
+  const problem = last && (last.needsChat || last.status === 'failed') ? last.result : undefined;
   return (
+    <>
     <button
       type="button"
       className={queued ? 'ask is-queued' : 'ask'}
@@ -63,6 +67,8 @@ export function AskClaude({ prompt, children }: { prompt: string; children: stri
             ? 'Queued ✓'
             : children}
     </button>
+    {problem && <span className="ask-problem">{problem}</span>}
+    </>
   );
 }
 

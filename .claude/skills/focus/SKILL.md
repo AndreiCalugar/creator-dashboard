@@ -50,7 +50,8 @@ still deliver the result as described under "Deliver".
 
 Default, with `ffmpeg` and `ffprobe` on the machine (if they are missing, say so and stop):
 
-1. **Check the material.** There must be a voiceover and at least one clip. `ffprobe` every
+1. **Check the material.** There must be at least one clip. A voiceover is optional: with one,
+   follow steps 2 to 5. Without one, follow "Without a voiceover" below. `ffprobe` every
    file: duration, size, orientation, frame rate. Never modify or move anything in
    `footage/` or `voiceover/`.
 2. **Know the voice.** Transcribe the voiceover with word timings if a speech-to-text tool is
@@ -72,11 +73,27 @@ Default, with `ffmpeg` and `ffprobe` on the machine (if they are missing, say so
    washed out; if your ffmpeg cannot do that, say so in the cut's note.
 6. **Captions** only if the user asked for them or `data/editing.md` says so.
 
+### Without a voiceover
+
+The user talked to the camera, or dropped a rough cut. The footage's own sound is the audio.
+Never refuse the edit for a missing voiceover.
+
+1. Find where there is speech: transcribe each clip if a speech-to-text tool is on the
+   machine; otherwise use `ffmpeg -af silencedetect=noise=-35dB:d=0.4` to find the pauses.
+2. Look at every clip with a contact sheet, as in step 3 above.
+3. Write `work/edl.json`: put the clips in the order of the card's `script` (by what is said,
+   or by file name when you cannot tell), keep the best take of a repeated line, and cut dead
+   air at the start and end of each clip and pauses longer than about half a second.
+4. Render 1080×1920, 30 fps, H.264 with each shot's own audio, hard cuts, no music.
+5. Say in the cut's note that it was cut on the footage's sound, and whether the order came
+   from speech or from file names.
+
 ### Deliver
 
 - Write the file as `data/projects/<id>/exports/cut-NN.mp4`, numbering up from the last cut.
   Never overwrite an earlier cut.
 - Add `{ "file": "cut-NN.mp4", "note": "…", "at": "<ISO datetime>" }` to the card's `cuts`.
+  Add it only after the render has finished: the dashboard shows a cut once it is in `cuts`.
   The note is two or three sentences for the user: what the cut does, and what you were
   unsure about (a line with no matching clip, estimated timing, a clip you left out).
 - Watch your own render before reporting: make a contact sheet of it and check the cuts land

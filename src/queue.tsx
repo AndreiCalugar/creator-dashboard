@@ -27,7 +27,23 @@ interface AutoRun {
   enabled: boolean;
   running: boolean;
   lastError: string;
+  lastRun?: RunInfo | null;
+  week?: { runs: number; seconds: number; listPriceUsd: number };
 }
+
+interface RunInfo {
+  at: string;
+  ok: boolean;
+  seconds: number;
+  turns?: number;
+  model?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  listPriceUsd?: number;
+}
+
+const duration = (seconds: number) => (seconds < 90 ? `${seconds} s` : `${Math.round(seconds / 60)} min`);
+const tokens = (count?: number) => (count == null ? '' : count >= 1000 ? `${Math.round(count / 1000)}K` : String(count));
 
 const AUTO_OFF: AutoRun = { available: false, enabled: false, running: false, lastError: '' };
 
@@ -140,6 +156,23 @@ function CopyLine() {
 }
 
 /** Top-bar button with the number of waiting requests; opens the list. */
+/** Shown where Claude buttons are, until auto-run is on: most people never open the list to find it. */
+export function AutoRunHint() {
+  const { auto, enabled, setAutoRun } = useQueue();
+  if (!enabled || !auto.available || auto.enabled) return null;
+  return (
+    <p className="auto-hint">
+      <span>
+        Claude Code is installed on this computer, so the Claude buttons can start it by themselves. No copying or
+        pasting.
+      </span>
+      <button type="button" onClick={() => setAutoRun(true)}>
+        Turn on auto-run
+      </button>
+    </p>
+  );
+}
+
 export function QueueButton() {
   const queue = useQueue();
   const [open, setOpen] = useState(false);
@@ -218,6 +251,22 @@ export function QueueButton() {
             </button>
           </div>
           {auto.lastError && <p className="error small">{auto.lastError}</p>}
+          {auto.lastRun && (
+            <p className="muted small auto-usage">
+              Last run: {duration(auto.lastRun.seconds)}
+              {auto.lastRun.turns != null && ` · ${auto.lastRun.turns} steps`}
+              {auto.lastRun.inputTokens != null && ` · ${tokens(auto.lastRun.inputTokens)} tokens in, ${tokens(auto.lastRun.outputTokens)} out`}
+              {auto.lastRun.listPriceUsd != null && ` · about $${auto.lastRun.listPriceUsd.toFixed(2)} at list price`}
+              {auto.week && auto.week.runs > 1 && (
+                <>
+                  <br />
+                  Last 7 days: {auto.week.runs} runs · {duration(auto.week.seconds)} · about ${auto.week.listPriceUsd.toFixed(2)} at list price
+                </>
+              )}
+              <br />
+              List price is what it would cost per use. On a Claude subscription it counts against your plan's limits and is not charged.
+            </p>
+          )}
 
           {working.length > 0 && (
             <>

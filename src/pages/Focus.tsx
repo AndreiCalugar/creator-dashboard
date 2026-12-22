@@ -7,8 +7,8 @@ import type { Account, ContentKind, Format, Idea, IdeaStatus, Pillar, Platform, 
 import { fileUrl, fmtSize, useFiles, type FileKind, type ProjectFile } from '../files';
 import { daysAgo, uid } from '../lib';
 import { PlatformIcon } from '../PlatformIcon';
-import { platformInfo } from '../platforms';
-import { QueueButton } from '../queue';
+import { PLATFORMS, platformInfo } from '../platforms';
+import { AutoRunHint, QueueButton } from '../queue';
 import { postedOf, targetsOf } from './Pipeline';
 
 const FOCUS_KEY = 'creator-dashboard:focus';
@@ -69,12 +69,11 @@ const STAGE_RANK: Record<IdeaStatus, number> = { inbox: 0, idea: 1, scripted: 2,
 
 /** Where a card that was never opened in Focus should start. */
 function stepFromStatus(idea: Idea): StepId {
-  const video = stepsFor(idea.kind).includes('edit');
   switch (idea.status) {
     case 'scripted':
       // A card can be marked scripted on the board while the script lives somewhere else.
       if (!idea.script?.trim()) return 'script';
-      return video ? 'record' : 'publish';
+      return 'script';
     case 'filmed':
       return 'edit';
     case 'edited':
@@ -230,7 +229,12 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
   const main = idea.mainPlatform ?? targets[0] ?? connected[0];
   const voiceover = files.filter((file) => file.kind === 'voiceover');
   const footage = files.filter((file) => file.kind === 'footage');
-  const cuts = files.filter((file) => file.kind === 'exports').sort((a, b) => b.modified.localeCompare(a.modified));
+  // A cut is shown once Claude has recorded it on the card, which it does after the render is
+  // finished. A file that is still being written would not play.
+  const recorded = new Set((idea.cuts ?? []).map((cut) => cut.file));
+  const cuts = files
+    .filter((file) => file.kind === 'exports' && recorded.has(file.name))
+    .sort((a, b) => b.modified.localeCompare(a.modified));
   const latest = cuts[0];
   const [typing, setTyping] = useState<string | null>(null);
   const words = (typing ?? idea.script ?? '').trim().split(/\s+/).filter(Boolean).length;
@@ -252,7 +256,7 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
     const patch: Partial<Idea> =
       step === 'script' && done.script
         ? raise('scripted')
-        : step === 'footage' && done.record && done.footage
+        : step === 'footage' && done.footage
           ? raise('filmed')
           : {};
     if (index < steps.length - 1) go(steps[index + 1], patch);
@@ -276,6 +280,7 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
 
   return (
     <>
+      <AutoRunHint />
       <ol className="focus-steps" aria-label="Steps">
         {steps.map((id, position) => (
           <li key={id}>
@@ -303,6 +308,60 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
         {idea.kind ? KIND_LABEL[idea.kind] : 'Piece'}
         <PillarChip pillar={pillar} />
       </p>
+
+      {step === 'hook' && (
+        <div className="focus-setup">
+          <div>
+            <span className="label">Goes first on</span>
+            <span className="choices" role="group" aria-label="Platform">
+              {connected.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="choice"
+                  aria-pressed={main === id}
+                  onClick={() => {
+                    const kinds = KINDS[id] ?? ['text'];
+                    update({ mainPlatform: id, kind: idea.kind && kinds.includes(idea.kind) ? idea.kind : kinds[0] });
+                  }}
+                >
+                  {platformInfo(id).label}
+                </button>
+              ))}
+            </span>
+          </div>
+          {main && (KINDS[main] ?? []).length > 1 && (
+            <div>
+              <span className="label">Kind</span>
+              <span className="choices" role="group" aria-label="Kind of piece">
+                {(KINDS[main] ?? []).map((kind) => (
+                  <button key={kind} type="button" className="choice" aria-pressed={idea.kind === kind} onClick={() => update({ mainPlatform: main, kind })}>
+                    {KIND_LABEL[kind]}
+                  </button>
+                ))}
+              </span>
+            </div>
+          )}
+          {pillars.length > 0 && (
+            <div>
+              <span className="label">Pillar</span>
+              <span className="choices" role="group" aria-label="Pillar">
+                {pillars.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="choice"
+                    aria-pressed={idea.pillarId === item.id}
+                    onClick={() => update({ pillarId: idea.pillarId === item.id ? undefined : item.id })}
+                  >
+                    {item.name}
+                  </button>
+                ))}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
 
       {step === 'hook' && (
         <section className="focus-step">
@@ -372,6 +431,10 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
         <section className="focus-step">
           <h1>Record the voiceover</h1>
           <p className="muted">Read the script into your mic or phone, then drop the audio file here. One clean take is enough.</p>
+          <p className="muted small">
+            Talking to the camera, or have a rough cut already? Skip this step and drop the video under Footage. Claude
+            then cuts on the sound of the footage itself.
+          </p>
           {idea.script ? <p className="prompter">{idea.script}</p> : <p className="empty">No script yet. Go back one step to write it.</p>}
           <DropZone kind="voiceover" accept="audio/*,video/*,.m4a,.wav,.mp3,.mov" hint="Drop the voiceover here" files={files} upload={upload} remove={remove} />
         </section>
@@ -399,15 +462,14 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
           {!latest && (
             <>
               <p className="muted">
-                Claude reads the script, listens to the voiceover, looks through {footage.length}{' '}
-                {footage.length === 1 ? 'clip' : 'clips'} and puts a first cut together. It shows up here when it is
-                rendered.
+                {done.record
+                  ? `Claude reads the script, listens to the voiceover, looks through ${footage.length} ${footage.length === 1 ? 'clip' : 'clips'} and puts a first cut together.`
+                  : `No voiceover, so Claude cuts on the sound of your footage: it looks through ${footage.length} ${footage.length === 1 ? 'clip' : 'clips'}, keeps what matches the script and trims the rest.`}{' '}
+                The cut shows up here when it is rendered.
               </p>
-              {(!done.record || !done.footage) && (
+              {!done.footage && (
                 <p className="focus-warn">
-                  {!done.record && 'There is no voiceover yet. '}
-                  {!done.footage && 'There is no footage yet. '}
-                  Add what is missing first, or the cut has nothing to work with.
+                  There is no footage yet. Add at least one clip first, or the cut has nothing to work with.
                 </p>
               )}
               <div className="focus-ask">
@@ -418,7 +480,7 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
           {latest && (
             <>
               <div className="cut">
-                <video key={latest.name + latest.modified} controls playsInline src={fileUrl(idea.id, 'exports', latest.name)} />
+                <video key={latest.name + latest.modified + latest.size} controls playsInline src={`${fileUrl(idea.id, 'exports', latest.name)}?v=${latest.size}`} />
                 <div className="cut-side">
                   <p className="label">
                     Cut {cuts.length} · {latest.name}
@@ -651,7 +713,7 @@ function Start({ ideas, pillars, formats, posts, connected, pick, create, startE
         <section className="focus-step">
           <h1>Where does it go first?</h1>
           <p className="muted">Pick one. You decide about the other platforms at the very end.</p>
-          <div className="choice-grid" role="group" aria-label="Platform">
+          <div className={`choice-grid${connected.length % 4 === 1 && connected.length > 4 ? ' is-three' : ''}`} role="group" aria-label="Platform">
             {connected.map((id) => {
               const info = platformInfo(id);
               return (
@@ -828,9 +890,11 @@ export function Focus() {
   const loading = ideas.loading || pillars.loading || accounts.loading || posts.loading || formats.loading;
   const error = ideas.error ?? pillars.error ?? accounts.error ?? posts.error ?? formats.error;
   const idea = ideas.items.find((item) => item.id === ideaId);
-  const connected = [...new Set(accounts.items.map((account) => account.platform))];
+  const linked = [...new Set(accounts.items.map((account) => account.platform))];
+  // Before any account is connected, every platform is on offer: making something needs no numbers.
+  const connected: Platform[] = linked.length > 0 ? linked : PLATFORMS.map((platform) => platform.id);
   const update = (patch: Partial<Idea>) =>
-    void ideas.save(ideas.items.map((item) => (item.id === ideaId ? { ...item, ...patch } : item)));
+    void ideas.change((items) => items.map((item) => (item.id === ideaId ? { ...item, ...patch } : item)));
 
   return (
     <div className="focus">
@@ -868,10 +932,6 @@ export function Focus() {
             update={update}
             onFinish={() => pick('')}
           />
-        ) : connected.length === 0 ? (
-          <Empty title="Connect an account first" action={<a href="#overview">Go to the Overview</a>}>
-            Focus starts from the platform you are making something for.
-          </Empty>
         ) : (
           <Start
             ideas={ideas.items}

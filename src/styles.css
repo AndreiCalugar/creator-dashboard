@@ -3443,3 +3443,59 @@ button.switch[aria-checked='true'] span {
     animation: none;
   }
 }
+
+.auto-usage {
+  margin: -4px 0 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.5;
+}
+
+.choice-grid.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.focus-setup {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 22px;
+}
+
+.focus-setup > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.focus-setup .label {
+  min-width: 96px;
+}
+
+.auto-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ask-problem {
+  display: block;
+  flex-basis: 100%;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  .choice-grid.is-three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
