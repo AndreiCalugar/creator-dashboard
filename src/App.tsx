@@ -59,7 +59,7 @@ export function App() {
       <header className="topbar">
         <div className="brand">
           <span className="brand-dot" aria-hidden="true" />
-          Creator Dashboard
+          <span className="brand-name">Creator Dashboard</span>
         </div>
         <nav aria-label={t('Pages')}>
           {TABS.map((tab, index) => (

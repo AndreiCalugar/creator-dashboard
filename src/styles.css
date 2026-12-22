@@ -3659,3 +3659,170 @@ button.tour-open {
     transition: none;
   }
 }
+
+/* ---------- Narrow top bar: name and tools on one row, page tabs scroll on the next ---------- */
+
+@media (max-width: 900px) {
+  .topbar {
+    gap: 10px 12px;
+    padding: 14px 0 10px;
+  }
+
+  .topbar .brand {
+    order: 1;
+  }
+
+  .topbar-tools {
+    order: 2;
+    gap: 6px;
+  }
+
+  .topbar nav {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    margin: 0 -24px;
+    padding: 0 24px 4px;
+    max-width: none;
+    scrollbar-width: none;
+  }
+
+  .topbar nav::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .topbar .brand {
+    font-size: 0.95rem;
+  }
+
+  button.tour-open {
+    padding: 5px 9px;
+  }
+
+  .lang button {
+    padding: 5px 8px;
+  }
+}
+
+/* ---------- Pillars: cards of one height, with every part on the same line ---------- */
+
+.pillars {
+  align-items: stretch;
+}
+
+.pillar {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Two lines are kept for the description, so the numbers below line up from card to card. */
+.pillar header .pillar-desc.is-clamped,
+.pillar header .pillar-desc {
+  min-height: 2.9em;
+}
+
+.pillar-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+}
+
+.pillar-stats > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+}
+
+.pillar-platforms {
+  align-items: flex-start;
+}
+
+.pillar-platforms > .muted {
+  flex: none;
+  padding-top: 7px;
+  white-space: nowrap;
+}
+
+.pillar-platforms .platform-filter {
+  flex-wrap: wrap;
+}
+
+.pillar .idea-list {
+  flex: 1;
+}
+
+.pillar .idea-list li > span:first-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* The add box sits on the bottom edge of every card. */
+.pillar .add-small {
+  margin-top: 12px;
+}
+
+.pillar > button.link {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+
+/* All eight platform toggles fit on one line of a pillar card. */
+.pillar button.platform-toggle {
+  width: 28px;
+  height: 28px;
+  font-size: 0.85rem;
+}
+
+.pillar-platforms .platform-filter {
+  gap: 4px;
+}
+
+.pillar-platforms > .muted {
+  padding-top: 5px;
+}
+
+/* A request's problem note in a page header sits under its button, not beside the title. */
+.page-head .ask-problem {
+  flex-basis: 100%;
+  max-width: 60ch;
+  margin: 0 0 0 auto;
+  text-align: right;
+  font-size: 0.78rem;
+}
+
+.page-head .inline {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+}
+
+.page-head .inline {
+  max-width: min(100%, 52ch);
+}
+
+/* On a phone the name gives way so the tools stay on the first row, and the four numbers pair up. */
+@media (max-width: 480px) {
+  .topbar .brand-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .topbar-tools {
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  .stats-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+}
