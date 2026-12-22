@@ -62,6 +62,11 @@ line to paste into Claude.
 | `/research-ideas` | Finds posts that outperformed in your niche and saves them as ideas |
 | "add an idea about X to the tutorials pillar" | Claude edits `data/ideas.json` directly |
 
+Buttons in the dashboard such as **Sync now**, **Connect** or **Suggest ideas** cannot reach
+Claude by themselves. Each one adds a request to the **For Claude** list in the top bar and
+copies one line, `Run my creator dashboard queue`. Click as many as you like, paste that
+line into Claude once, and it works through the list and ticks each request off.
+
 The dashboard refreshes on its own when Claude changes a file. You can also add and move
 ideas and pillars in the dashboard itself.
 

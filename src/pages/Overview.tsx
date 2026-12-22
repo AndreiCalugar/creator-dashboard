@@ -87,8 +87,8 @@ export function Overview() {
             </span>
           </header>
           <p className="muted">
-            Each button copies one line. Paste it into Claude with this folder open, and this list updates as
-            Claude works.
+            Each button adds a request for Claude and copies one line. Paste that line into Claude with this
+            folder open, and this list updates as Claude works.
           </p>
           <ol>
             {steps.map((step, index) => (
@@ -193,8 +193,8 @@ export function Overview() {
         <>
           <h2 className="section">{fresh ? 'Platforms you can connect' : 'Connect more'}</h2>
           <p className="muted section-note">
-            Claude connects accounts for you. Pick one, paste the copied line into Claude, and it will check how
-            it can read that account and add it here.
+            Claude connects accounts for you. Pick the ones you want, then paste the copied line into Claude. It
+            checks how it can read each account and adds it here.
           </p>
           <div className="connect">
             {available.map((info) => (

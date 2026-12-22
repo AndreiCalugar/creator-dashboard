@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Account, Pillar, Source } from './data/types';
 import type { PlatformInfo } from './platforms';
+import { RUN_LINE, useQueue } from './queue';
 
 export function Avatar({ account, info }: { account?: Account; info: PlatformInfo }) {
   const [failed, setFailed] = useState(false);
@@ -21,22 +22,31 @@ export function Avatar({ account, info }: { account?: Account; info: PlatformInf
   );
 }
 
-/** The dashboard cannot talk to Claude directly, so actions hand the user a prompt to paste. */
+/**
+ * A request for Claude. With the user's own data it joins the queue and the one line that runs
+ * the queue is copied; with example data nothing can be saved, so the prompt itself is copied.
+ */
 export function AskClaude({ prompt, children }: { prompt: string; children: string }) {
-  const [copied, setCopied] = useState(false);
+  const queue = useQueue();
+  const [flash, setFlash] = useState(false);
+  const queued = queue.enabled && queue.pending.some((request) => request.prompt === prompt);
   return (
     <button
       type="button"
-      className="ask"
-      title={`Copies: "${prompt}"`}
+      className={queued ? 'ask is-queued' : 'ask'}
+      title={queue.enabled ? `Adds to the queue for Claude: "${prompt}"` : `Copies: "${prompt}"`}
       onClick={() => {
-        void navigator.clipboard.writeText(prompt).then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2500);
-        });
+        if (queue.enabled) queue.add(prompt);
+        void navigator.clipboard
+          .writeText(queue.enabled ? RUN_LINE : prompt)
+          .catch(() => {})
+          .then(() => {
+            setFlash(true);
+            setTimeout(() => setFlash(false), 2500);
+          });
       }}
     >
-      {copied ? 'Copied. Paste it in Claude' : children}
+      {flash ? (queue.enabled ? 'Queued. Paste in Claude' : 'Copied. Paste it in Claude') : queued ? 'Queued ✓' : children}
     </button>
   );
 }

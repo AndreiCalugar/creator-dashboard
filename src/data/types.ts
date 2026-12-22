@@ -1,7 +1,7 @@
 // The shape of every file in data/ (and data.example/).
 // Each file is a JSON array of one of these records.
 
-export type CollectionName = 'accounts' | 'snapshots' | 'posts' | 'pillars' | 'ideas';
+export type CollectionName = 'accounts' | 'snapshots' | 'posts' | 'pillars' | 'ideas' | 'requests';
 
 export type Platform =
   | 'instagram'
@@ -119,4 +119,18 @@ export interface Idea {
   verdict?: string;
   /** ISO datetime */
   createdAt: string;
+}
+
+/** Something the user asked Claude to do from a dashboard button. Worked through by the run-queue skill. */
+export interface ClaudeRequest {
+  id: string;
+  /** What to do, in the user's words, e.g. "Sync my creator dashboard". */
+  prompt: string;
+  status: 'pending' | 'done' | 'failed';
+  /** ISO datetime the button was clicked. */
+  createdAt: string;
+  /** ISO datetime Claude finished or gave up. */
+  doneAt?: string;
+  /** One line from Claude: what was done, or why it could not be. */
+  result?: string;
 }

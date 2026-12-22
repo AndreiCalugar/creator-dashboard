@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const dataDir = process.env.CREATOR_DATA_DIR
   ? path.resolve(process.env.CREATOR_DATA_DIR)
   : path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
-const collections = ['accounts', 'snapshots', 'posts', 'pillars', 'ideas'];
+const collections = ['accounts', 'snapshots', 'posts', 'pillars', 'ideas', 'requests'];
 
 fs.mkdirSync(dataDir, { recursive: true });
 for (const name of collections) {

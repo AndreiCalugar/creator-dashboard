@@ -20,11 +20,14 @@ files; Claude is what fetches analytics and researches ideas, through the skills
 - `vite.config.ts` contains the whole backend: `GET`/`PUT /api/data/<collection>` and a file
   watcher that refreshes open dashboards when a data file changes.
 - `src/data/store.ts` is the only module that talks to storage.
+- Buttons that need Claude go through `AskClaude` in `src/components.tsx`, which adds a record
+  to `data/requests.json` (see `src/queue.tsx`). The `run-queue` skill works through them.
 - Check changes with `npm run typecheck`.
 
 ## Skills
 
-- `setup`: first run, accounts and pillars
+- `setup`: first run in four steps (accounts, posts, pillars, ideas); resumable
+- `run-queue`: work through the requests queued from dashboard buttons
 - `connect-account`: add one more account, with its profile picture
 - `sync`: refresh analytics (vidIQ first, Chrome as fallback, manual last)
 - `process-inbox`: sort the idea board's Inbox column, and draft scripts on cards

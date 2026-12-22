@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { AskClaude } from './components';
 import { useCollection } from './data/store';
 import type { Account } from './data/types';
@@ -7,13 +7,15 @@ import { Overview } from './pages/Overview';
 import { Pillars } from './pages/Pillars';
 import { Pipeline } from './pages/Pipeline';
 import { Week } from './pages/Week';
+import { QueueButton, QueueProvider } from './queue';
 
+// Ordered as the loop runs: decide what to make, then see how it did.
 const TABS = [
-  { id: 'overview', label: 'Overview', page: Overview },
-  { id: 'week', label: 'This week', page: Week },
-  { id: 'best', label: 'Best posts', page: Best },
-  { id: 'ideas', label: 'Idea board', page: Pipeline },
-  { id: 'pillars', label: 'Pillars', page: Pillars },
+  { id: 'overview', label: 'Overview', page: Overview, group: null },
+  { id: 'pillars', label: 'Pillars', page: Pillars, group: 'Plan' },
+  { id: 'ideas', label: 'Idea board', page: Pipeline, group: 'Plan' },
+  { id: 'week', label: 'This week', page: Week, group: 'Track' },
+  { id: 'best', label: 'Best posts', page: Best, group: 'Track' },
 ] as const;
 
 function tabFromHash(): string {
@@ -34,6 +36,7 @@ export function App() {
   const Page = TABS.find((tab) => tab.id === active)!.page;
 
   return (
+    <QueueProvider>
     <div className="shell">
       <header className="topbar">
         <div className="brand">
@@ -41,12 +44,16 @@ export function App() {
           Creator Dashboard
         </div>
         <nav aria-label="Pages">
-          {TABS.map((tab) => (
-            <a key={tab.id} href={`#${tab.id}`} aria-current={tab.id === active ? 'page' : undefined}>
-              {tab.label}
-            </a>
+          {TABS.map((tab, index) => (
+            <Fragment key={tab.id}>
+              {tab.group && tab.group !== TABS[index - 1].group && <span className="nav-group">{tab.group}</span>}
+              <a href={`#${tab.id}`} aria-current={tab.id === active ? 'page' : undefined}>
+                {tab.label}
+              </a>
+            </Fragment>
           ))}
         </nav>
+        <QueueButton />
       </header>
 
       {!loading && mode === 'example' && (
@@ -64,5 +71,6 @@ export function App() {
         <Page />
       </main>
     </div>
+    </QueueProvider>
   );
 }

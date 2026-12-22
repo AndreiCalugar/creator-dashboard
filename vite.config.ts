@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 const dataDir = process.env.CREATOR_DATA_DIR ? path.resolve(process.env.CREATOR_DATA_DIR) : path.join(root, 'data');
 const exampleDir = path.join(root, 'data.example');
 
-const COLLECTIONS = ['accounts', 'snapshots', 'posts', 'pillars', 'ideas'];
+const COLLECTIONS = ['accounts', 'snapshots', 'posts', 'pillars', 'ideas', 'requests'];
 const MAX_BODY = 5 * 1024 * 1024;
 
 function send(res: Parameters<Connect.NextHandleFunction>[1], status: number, body: string, mode?: string) {
