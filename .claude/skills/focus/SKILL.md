@@ -1,6 +1,6 @@
 ---
 name: focus
-description: Do Claude's part of a piece the user is making in Focus mode of the creator dashboard. Use when the user says "suggest hooks for my idea", "draft the script", "tighten the script", "rework the script", "edit the piece for my idea", "refine the edit", pastes a line from a Focus button, or drops a voiceover and footage and asks for a cut.
+description: Do Claude's part of a piece the user is making in Focus mode of the creator dashboard. Use when the user says "suggest hooks for my idea", "draft the script", "tighten the script", "rework the script", "clean the voiceover", "reply to my message about my idea", "I am working on my idea … in Focus", "edit the piece for my idea", "refine the edit", pastes a line from a Focus button, or drops a voiceover and footage and asks for a cut.
 ---
 
 # Focus
@@ -51,6 +51,57 @@ Follow "Drafting a script" in the `process-inbox` skill. In addition:
 - Write the result into `script`, then set `scriptBrief` to an empty string so the box is
   clear for the next round. Leave `focusStep` alone.
 - Tell the user in the request's `result`, in one line, what you changed.
+
+## Clean the voiceover
+
+The user recorded a voiceover with mistakes and pressed "Clean it with Claude". The dashboard
+has already transcribed it: `data/projects/<id>/work/voiceover-words.json` holds
+`{ "source": "<file in voiceover/>", "duration": seconds, "words": [{ "i", "w", "s", "e" }] }`,
+one entry per spoken word with its start and end in seconds. You decide what stays; the
+dashboard cuts the audio itself when the user approves. Do not run ffmpeg here.
+
+If that file is missing, the dashboard could not transcribe (no local Whisper). Transcribe
+the newest non-`clean-` file in `voiceover/` yourself with word timestamps if you have a tool
+for it and write the file in the shape above; otherwise say so in `result` and stop.
+
+1. Read the words and the card's `script`.
+2. Split the whole recording into parts, in order, so that every word belongs to exactly one
+   part: a part is one sentence or one attempt at it. Parts are `{ "from": i, "to": i,
+   "keep": true|false, "reason": "..." }` with word numbers, both ends included.
+3. Cut (`"keep": false`), with a reason of a few words in the language of the script:
+   - a retake: the same sentence said again. Keep the last complete, fluent attempt and cut
+     the earlier ones, unless the last one is clearly worse
+   - a false start or a stumble that is restarted
+   - talk that is not part of the piece ("wait, again", coughing, counting in)
+   Keep everything else, including sentences that differ from the script: the user may have
+   improvised on purpose. Do not cut single filler words out of the middle of a sentence;
+   cuts inside a sentence are audible.
+4. Compare what is kept with the script. In the note, list any script sentence that is not
+   in the recording, or that only exists in a bad take, as "needs recording again".
+5. Write `voiceClean` on the card: `source` (from the words file), `segments`, `note` (two to
+   four sentences: how many cuts, what kind, what needs recording again), `at` now. Leave
+   `file` out: the user makes the clean file from the review screen.
+6. `result`: one line, such as "5 cuts proposed (3 retakes, 2 false starts). Check them in Focus."
+
+When a card has `voiceClean.file`, that file in `voiceover/` is the voiceover to use for the
+edit. Otherwise use the newest file that is not named `clean-NN.wav`.
+
+## Notes and messages on the piece
+
+The card's `thread` is the conversation about this piece that the user sees in Focus:
+entries `{ "from": "you" | "claude", "step", "text", "at" }`, oldest first.
+
+- **After every request in this skill**, append one `claude` entry with what you did, in the
+  user's language, up to about 120 words: what changed, what you were unsure of, what the
+  user should check or fill in. The request's `result` stays one line; this is the full note.
+- **"Reply to my message about"**: read the `you` entries that come after the last `claude`
+  entry. Answer them in one `claude` entry. Read whatever the question is about first (the
+  script, the latest cut's note, `voiceClean`, the files). If the message asks you to change
+  something and it is clear what, do it by the rules of the matching section and say what
+  you did; if it is not clear, answer with what you would need to know.
+- A message that starts in the chat ("I am working on my idea … at the voiceover step …") is
+  the same conversation: answer in the chat, and add a short `claude` entry so Focus shows it.
+- Keep at most the last 30 entries.
 
 ## Edit the piece
 

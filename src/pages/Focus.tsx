@@ -11,6 +11,7 @@ import { daysAgo, uid } from '../lib';
 import { PlatformIcon } from '../PlatformIcon';
 import { PLATFORMS, platformInfo } from '../platforms';
 import { AutoRunHint, QueueButton } from '../queue';
+import { ClaudeSide, VoiceCleanup } from './FocusClaude';
 import { postedOf, targetsOf } from './Pipeline';
 
 const FOCUS_KEY = 'creator-dashboard:focus';
@@ -478,6 +479,7 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
           </p>
           {idea.script ? <p className="prompter">{idea.script}</p> : <p className="empty">{t('No script yet. Go back one step to write it.')}</p>}
           <DropZone kind="voiceover" accept="audio/*,video/*,.m4a,.wav,.mp3,.mov" hint={t('Drop the voiceover here')} files={files} upload={upload} remove={remove} />
+          <VoiceCleanup idea={idea} files={files} update={update} ask={ask} />
         </section>
       )}
 
@@ -640,6 +642,8 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
           </ul>
         </section>
       )}
+
+      <ClaudeSide idea={idea} step={step} stepLabel={t(STEP_LABEL[step])} update={update} ask={ask} />
 
       <footer className="focus-nav">
         {index > 0 ? (

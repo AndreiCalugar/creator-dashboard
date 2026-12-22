@@ -128,6 +128,22 @@ export interface Idea {
   scriptBrief?: string;
   /** The script as it was before Claude last changed it, so the user can go back. */
   scriptPrev?: string;
+  /**
+   * The voiceover cleanup Claude proposed: the recording split into parts, each kept or cut.
+   * `from` and `to` are word numbers in data/projects/<id>/work/voiceover-words.json.
+   */
+  voiceClean?: {
+    /** The voiceover file it was made for. */
+    source: string;
+    segments: { from: number; to: number; keep: boolean; reason?: string }[];
+    /** Claude's summary: what it cut, and any line that needs recording again. */
+    note?: string;
+    /** The cleaned file in voiceover/, once it has been made from these segments. */
+    file?: string;
+    at: string;
+  };
+  /** Notes Claude left on this piece and messages the user sent it from Focus, oldest first. */
+  thread?: { from: 'you' | 'claude'; step?: string; text: string; at: string }[];
   /** What the user wants changed in the next cut. Cleared by Claude once a new cut is rendered. */
   refine?: string;
   /** Cuts Claude rendered into data/projects/<id>/exports/, oldest first. */

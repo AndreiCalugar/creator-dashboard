@@ -158,6 +158,29 @@ translated, and the lines that buttons send to Claude stay in English.
 The tour opens by itself the first time the dashboard is opened and walks the top bar, one
 stop per page. It can be skipped, and replayed from the Tour button.
 
+## Working with Claude from Focus
+
+Focus is the guide; Claude is the editor beside it. There are three ways to reach it:
+
+- **A step's own button** (Suggest hooks, Draft, Rework, Clean, Edit, Refine). With auto-run
+  on, these start Claude in the background.
+- **"Stuck at this step? Ask Claude"**, at the bottom of every step. Type or dictate a
+  question or a request; the answer appears there, with Claude's earlier notes on the piece.
+- **Your Claude chat**, for a real back and forth. "Or continue in your Claude chat" copies a
+  line that tells Claude which piece and step you are on.
+
+A background run does one request and stops; it cannot ask you anything. A chat can. Both
+write to the same card and folder, so what either does shows up in Focus.
+
+### Cleaning up a voiceover
+
+A recording does not have to be one clean take. On the Voiceover step, "Clean it with
+Claude" transcribes the recording with the time of every word (local Whisper, see
+Dictation), and Claude proposes what to cut: retakes, false starts, talk that is not part of
+the piece. You see every part with a play button, click to keep or cut, and "Make the clean
+voiceover" writes `clean-01.wav` next to your recording, which is never changed. Claude also
+lists lines that need recording again; it cannot fix a mispronounced word.
+
 ## Dictation
 
 The script box, the "direction for Claude" boxes and the idea dump box have a mic button.

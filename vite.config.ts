@@ -213,7 +213,7 @@ const files: Connect.NextHandleFunction = (req, res) => {
  * Keep this list in step with AUTO_OK in src/queue.tsx.
  */
 const AUTO_OK =
-  /^(Suggest hooks for|Draft the script for|Tighten the script of|Rework the script of|Edit the piece for|Refine the edit of|Process my creator dashboard inbox|Find formats in my best posts)/;
+  /^(Suggest hooks for|Draft the script for|Tighten the script of|Rework the script of|Clean the voiceover of|Reply to my message about|Edit the piece for|Refine the edit of|Process my creator dashboard inbox|Find formats in my best posts)/;
 /** What a background run may do without asking. Anything else is refused, never prompted for. */
 const AUTO_TOOLS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Skill', 'Bash(ffmpeg *)', 'Bash(ffprobe *)', 'Bash(ls *)', 'Bash(mkdir *)'];
 /**
@@ -517,6 +517,18 @@ const whisperPython = () =>
   process.env.CREATOR_WHISPER_PYTHON || dictateSettings().whisperPython || (process.platform === 'win32' ? 'python' : 'python3');
 const whisperModel = () => dictateSettings().whisperModel || 'small';
 
+interface SpokenWord {
+  w: string;
+  s: number;
+  e: number;
+}
+interface WorkerAnswer {
+  text?: string;
+  error?: string;
+  duration?: number;
+  words?: SpokenWord[];
+}
+
 const dictation = {
   /** Whether Python with faster-whisper, and ffmpeg, are there. Checked once per Python path. */
   checked: '' as string,
@@ -524,7 +536,7 @@ const dictation = {
   worker: null as ChildProcess | null,
   workerKey: '',
   ready: null as Promise<void> | null,
-  waiting: new Map<string, (answer: { text?: string; error?: string }) => void>(),
+  waiting: new Map<string, (answer: WorkerAnswer) => void>(),
   idle: null as NodeJS.Timeout | null,
 };
 
@@ -567,7 +579,7 @@ function startWorker(): Promise<void> {
       while ((end = buffer.indexOf('\n')) !== -1) {
         const line = buffer.slice(0, end);
         buffer = buffer.slice(end + 1);
-        let message: { ready?: boolean; id?: string; text?: string; error?: string };
+        let message: WorkerAnswer & { ready?: boolean; id?: string };
         try {
           message = JSON.parse(line);
         } catch {
@@ -650,6 +662,163 @@ const transcribe: Connect.NextHandleFunction = (req, res) => {
   );
 };
 
+// ---------- Voiceover cleanup: Whisper times every word, Claude decides, ffmpeg cuts ----------
+
+const toWav = (source: string, wav: string) =>
+  new Promise<boolean>((resolve) =>
+    execFile('ffmpeg', ['-y', '-i', source, '-vn', '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', wav], { env: withBrew, timeout: 300_000 }, (error) =>
+      resolve(!error),
+    ),
+  );
+
+async function askWorker(job: Record<string, unknown>): Promise<WorkerAnswer> {
+  await startWorker();
+  const id = Math.random().toString(36).slice(2, 10);
+  const answer = await new Promise<WorkerAnswer>((resolve) => {
+    dictation.waiting.set(id, resolve);
+    dictation.worker!.stdin!.write(
+      JSON.stringify({ id, language: dictateSettings().dictateLanguage ?? null, hint: dictateSettings().dictateHint ?? null, ...job }) + '\n',
+    );
+  });
+  if (dictation.idle) clearTimeout(dictation.idle);
+  dictation.idle = setTimeout(stopWorker, 10 * 60_000);
+  return answer;
+}
+
+interface CleanSegment {
+  from: number;
+  to: number;
+  keep: boolean;
+}
+const wordsFile = (id: string) => path.join(dataDir, 'projects', id, 'work', 'voiceover-words.json');
+const plainName = (name: unknown): name is string => typeof name === 'string' && name !== '' && !/[\\/]/.test(name) && !name.startsWith('.');
+
+/** The stretches of the recording to keep, in seconds, from the kept segments. */
+function keptPieces(words: SpokenWord[], segments: CleanSegment[]): [number, number][] {
+  const kept = new Array<boolean>(words.length).fill(false);
+  for (const segment of segments) {
+    if (!segment.keep) continue;
+    for (let i = Math.max(0, segment.from); i <= Math.min(words.length - 1, segment.to); i++) kept[i] = true;
+  }
+  const pieces: [number, number][] = [];
+  let i = 0;
+  while (i < words.length) {
+    if (!kept[i]) {
+      i++;
+      continue;
+    }
+    let j = i;
+    // Words spoken in one go stay together; a pause longer than 0.7 s is shortened by splitting there.
+    while (j + 1 < words.length && kept[j + 1] && words[j + 1].s - words[j].e <= 0.7) j++;
+    const longPauseBefore = i > 0 && kept[i - 1];
+    const longPauseAfter = j + 1 < words.length && kept[j + 1];
+    // A little air around each piece, never reaching into a word that was cut.
+    const start = Math.max(i > 0 ? words[i - 1].e : 0, words[i].s - (longPauseBefore ? 0.25 : 0.08));
+    const end = Math.min(j + 1 < words.length ? words[j + 1].s : Infinity, words[j].e + (longPauseAfter ? 0.25 : 0.14));
+    pieces.push([Math.max(0, start), end]);
+    i = j + 1;
+  }
+  return pieces;
+}
+
+const voiceoverApi: Connect.NextHandleFunction = (req, res) => {
+  const [id, action] = (req.url ?? '').split('?')[0].split('/').filter(Boolean);
+  if (!fs.existsSync(dataDir)) return send(res, 409, '{"error":"run setup first"}');
+  if (!id || !/^[\w-]+$/.test(id)) return send(res, 404, '{"error":"not found"}');
+  const projectDir = path.join(dataDir, 'projects', id);
+
+  if (req.method === 'GET' && !action) {
+    return void checkDictation().then((available) =>
+      send(res, 200, JSON.stringify({ available, ...readJson<Record<string, unknown>>(wordsFile(id), {}) })),
+    );
+  }
+  if (req.method !== 'POST') return send(res, 405, '{"error":"method not allowed"}');
+  if (!localOrigin(req.headers.origin)) return send(res, 403, '{"error":"forbidden origin"}');
+  let body = '';
+  req.on('data', (chunk) => {
+    if (body.length < 2000) body += chunk;
+  });
+  req.on('end', async () => {
+    let wanted: { file?: unknown } = {};
+    try {
+      if (body) wanted = JSON.parse(body);
+    } catch {
+      return send(res, 400, '{"error":"bad body"}');
+    }
+    const fail = (status: number, error: string) => send(res, status, JSON.stringify({ error }));
+
+    if (action === 'transcribe') {
+      if (!plainName(wanted.file)) return fail(400, 'Which file?');
+      const source = path.join(projectDir, 'voiceover', wanted.file);
+      if (!fs.existsSync(source)) return fail(404, 'That voiceover file is not there');
+      if (!(await checkDictation())) return fail(501, 'Local transcription is not set up');
+      fs.mkdirSync(path.dirname(wordsFile(id)), { recursive: true });
+      const wav = path.join(path.dirname(wordsFile(id)), 'voiceover-16k.wav');
+      if (!(await toWav(source, wav))) return fail(400, 'The recording could not be read');
+      let answer: WorkerAnswer;
+      try {
+        answer = await askWorker({ wav, words: true });
+      } catch (error) {
+        return fail(500, `The transcriber did not start: ${(error as Error).message}`);
+      }
+      fs.rm(wav, { force: true }, () => {});
+      if (answer.error || !answer.words) return fail(500, answer.error ?? 'Nothing was heard');
+      const words = answer.words.map((word, i) => ({ i, ...word }));
+      fs.writeFileSync(wordsFile(id), JSON.stringify({ source: wanted.file, duration: answer.duration, words }, null, 1) + '\n');
+      return send(res, 200, JSON.stringify({ source: wanted.file, words: words.length }));
+    }
+
+    if (action === 'render') {
+      const heard = readJson<{ source?: string; words?: SpokenWord[] }>(wordsFile(id), {});
+      const ideasFile = path.join(dataDir, 'ideas.json');
+      const ideas = readJson<Record<string, unknown>[]>(ideasFile, []);
+      const card = ideas.find((idea) => idea.id === id) as { voiceClean?: { source?: string; segments?: CleanSegment[]; file?: string } } | undefined;
+      const plan = card?.voiceClean;
+      if (!heard.words?.length || !plainName(heard.source) || !plan?.segments?.length) return fail(409, 'There is no cleanup to apply yet');
+      if (plan.source !== heard.source) return fail(409, 'The cleanup was made for a different recording');
+      const pieces = keptPieces(heard.words, plan.segments);
+      if (pieces.length === 0) return fail(400, 'Everything is cut. Keep at least one part.');
+      const dir = path.join(projectDir, 'voiceover');
+      const taken = fs.readdirSync(dir).map((file) => Number(/^clean-(\d+)\.wav$/.exec(file)?.[1] ?? 0));
+      const name = `clean-${String(Math.max(0, ...taken) + 1).padStart(2, '0')}.wav`;
+      // Each piece gets a 10 ms fade at both ends, so the joins do not click.
+      const filter =
+        pieces
+          .map(([start, end], n) => {
+            const length = Math.max(0.05, end - start);
+            const endAt = Number.isFinite(end) ? `:end=${end.toFixed(3)}` : '';
+            const fadeOut = Number.isFinite(end) ? `,afade=t=out:st=${(length - 0.01).toFixed(3)}:d=0.01` : '';
+            return `[0:a]atrim=start=${start.toFixed(3)}${endAt},asetpts=PTS-STARTPTS,afade=t=in:d=0.01${fadeOut}[p${n}]`;
+          })
+          .join(';') + `;${pieces.map((_, n) => `[p${n}]`).join('')}concat=n=${pieces.length}:v=0:a=1[out]`;
+      const part = path.join(dir, `${name}.part`);
+      const made = await new Promise<boolean>((resolve) =>
+        execFile(
+          'ffmpeg',
+          ['-y', '-i', path.join(dir, heard.source!), '-filter_complex', filter, '-map', '[out]', '-c:a', 'pcm_s16le', '-f', 'wav', part],
+          { env: withBrew, timeout: 300_000 },
+          (error) => resolve(!error),
+        ),
+      );
+      if (!made) {
+        fs.rm(part, { force: true }, () => {});
+        return fail(500, 'The clean voiceover could not be made');
+      }
+      fs.renameSync(part, path.join(dir, name));
+      // Read the cards again: the user may have changed something while ffmpeg ran.
+      const fresh = readJson<Record<string, unknown>[]>(ideasFile, []);
+      const target = fresh.find((idea) => idea.id === id) as { voiceClean?: Record<string, unknown> } | undefined;
+      if (target?.voiceClean) {
+        target.voiceClean.file = name;
+        fs.writeFileSync(ideasFile, JSON.stringify(fresh, null, 2) + '\n');
+      }
+      filesChanged(id);
+      return send(res, 200, JSON.stringify({ file: name, pieces: pieces.length }));
+    }
+    return fail(404, 'not found');
+  });
+};
+
 /** Tell open dashboards to reload a collection when Claude (or anyone) edits its file. */
 function watchData(server: ViteDevServer) {
   server.watcher.add(dataDir);
@@ -683,6 +852,7 @@ function localData(): Plugin {
       server.middlewares.use('/api/files', files);
       server.middlewares.use('/api/autorun', autorun);
       server.middlewares.use('/api/transcribe', transcribe);
+      server.middlewares.use('/api/voiceover', voiceoverApi);
       auto.notify = () => server.ws.send({ type: 'custom', event: 'autorun:changed', data: {} });
       server.httpServer?.on('close', () => {
         auto.child?.kill();

@@ -2,7 +2,7 @@
 
 Loads a faster-whisper model once and then transcribes one 16 kHz mono WAV per line of
 stdin. Each line is JSON: {"id": "...", "wav": "/path/file.wav", "language": "ro" or null,
-"hint": "words to expect" or null}.
+"hint": "words to expect" or null, "words": true for a time per word}.
 Each answer is one line of JSON on stdout: {"id": "...", "text": "..."} or {"id", "error"}.
 The audio is read with the standard library, because faster-whisper's own loader depends on
 PyAV, which is not always usable.
@@ -44,15 +44,28 @@ def main():
         try:
             job = json.loads(line)
             audio = read_wav(job["wav"])
+            want_words = bool(job.get("words"))
             segments, info = model.transcribe(
                 audio,
                 language=job.get("language") or None,
                 initial_prompt=job.get("hint") or None,
                 vad_filter=True,
                 condition_on_previous_text=False,
+                word_timestamps=want_words,
             )
+            segments = list(segments)
             text = " ".join(segment.text.strip() for segment in segments).strip()
-            say({"id": job.get("id"), "text": text, "language": info.language})
+            answer = {"id": job.get("id"), "text": text, "language": info.language}
+            if want_words:
+                # One entry per spoken word, with where it starts and ends in seconds.
+                answer["duration"] = round(len(audio) / 16000.0, 2)
+                answer["words"] = [
+                    {"w": word.word.strip(), "s": round(word.start, 2), "e": round(word.end, 2)}
+                    for segment in segments
+                    for word in (segment.words or [])
+                    if word.word.strip()
+                ]
+            say(answer)
         except Exception as error:  # noqa: BLE001
             say({"id": job.get("id"), "error": str(error)})
 
