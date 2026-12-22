@@ -213,7 +213,7 @@ const files: Connect.NextHandleFunction = (req, res) => {
  * Keep this list in step with AUTO_OK in src/queue.tsx.
  */
 const AUTO_OK =
-  /^(Suggest hooks for|Draft the script for|Tighten the script of|Edit the piece for|Refine the edit of|Process my creator dashboard inbox|Find formats in my best posts)/;
+  /^(Suggest hooks for|Draft the script for|Tighten the script of|Rework the script of|Edit the piece for|Refine the edit of|Process my creator dashboard inbox|Find formats in my best posts)/;
 /** What a background run may do without asking. Anything else is refused, never prompted for. */
 const AUTO_TOOLS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Skill', 'Bash(ffmpeg *)', 'Bash(ffprobe *)', 'Bash(ls *)', 'Bash(mkdir *)'];
 /**
@@ -502,6 +502,154 @@ const autorun: Connect.NextHandleFunction = (req, res) => {
   });
 };
 
+// ---------- Dictation: the mic button records in the page, Whisper transcribes here ----------
+
+interface DictateSettings {
+  whisperPython?: string;
+  whisperModel?: string;
+  dictateLanguage?: string;
+  /** Names and terms Whisper should expect, such as "Claude Code, reel, hook". */
+  dictateHint?: string;
+}
+const dictateSettings = () => readJson<DictateSettings>(settingsFile(), {});
+const withBrew = { ...process.env, PATH: [process.env.PATH, '/opt/homebrew/bin', '/usr/local/bin'].filter(Boolean).join(path.delimiter) };
+const whisperPython = () =>
+  process.env.CREATOR_WHISPER_PYTHON || dictateSettings().whisperPython || (process.platform === 'win32' ? 'python' : 'python3');
+const whisperModel = () => dictateSettings().whisperModel || 'small';
+
+const dictation = {
+  /** Whether Python with faster-whisper, and ffmpeg, are there. Checked once per Python path. */
+  checked: '' as string,
+  available: false,
+  worker: null as ChildProcess | null,
+  workerKey: '',
+  ready: null as Promise<void> | null,
+  waiting: new Map<string, (answer: { text?: string; error?: string }) => void>(),
+  idle: null as NodeJS.Timeout | null,
+};
+
+function checkDictation(): Promise<boolean> {
+  const python = whisperPython();
+  if (dictation.checked === python) return Promise.resolve(dictation.available);
+  const run = (cmd: string, args: string[]) =>
+    new Promise<boolean>((resolve) => execFile(cmd, args, { env: withBrew, timeout: 20_000 }, (error) => resolve(!error)));
+  return Promise.all([run(python, ['-c', 'import faster_whisper, numpy']), run('ffmpeg', ['-version'])]).then(([py, ff]) => {
+    dictation.checked = python;
+    dictation.available = py && ff;
+    return dictation.available;
+  });
+}
+
+function stopWorker() {
+  dictation.worker?.kill();
+  dictation.worker = null;
+  dictation.ready = null;
+  for (const answer of dictation.waiting.values()) answer({ error: 'The transcriber stopped' });
+  dictation.waiting.clear();
+}
+
+/** One Python process keeps the model in memory, so only the first dictation waits for it to load. */
+function startWorker(): Promise<void> {
+  const key = `${whisperPython()} ${whisperModel()}`;
+  if (dictation.worker && dictation.workerKey === key && dictation.ready) return dictation.ready;
+  stopWorker();
+  const child = spawn(whisperPython(), [path.join(root, 'scripts', 'transcribe_worker.py'), whisperModel()], {
+    env: withBrew,
+    stdio: ['pipe', 'pipe', 'ignore'],
+  });
+  dictation.worker = child;
+  dictation.workerKey = key;
+  dictation.ready = new Promise<void>((resolve, reject) => {
+    let buffer = '';
+    child.stdout!.on('data', (chunk: Buffer) => {
+      buffer += chunk.toString('utf8');
+      let end: number;
+      while ((end = buffer.indexOf('\n')) !== -1) {
+        const line = buffer.slice(0, end);
+        buffer = buffer.slice(end + 1);
+        let message: { ready?: boolean; id?: string; text?: string; error?: string };
+        try {
+          message = JSON.parse(line);
+        } catch {
+          continue;
+        }
+        if (message.ready === true) resolve();
+        else if (message.ready === false) reject(new Error(message.error ?? 'The model did not load'));
+        else if (message.id) {
+          dictation.waiting.get(message.id)?.(message);
+          dictation.waiting.delete(message.id);
+        }
+      }
+    });
+    child.on('error', (error) => reject(error));
+    child.on('exit', () => {
+      if (dictation.worker === child) stopWorker();
+      reject(new Error('The transcriber stopped'));
+    });
+  });
+  dictation.ready.catch(() => {});
+  return dictation.ready;
+}
+
+const MAX_AUDIO = 60 * 1024 * 1024;
+
+const transcribe: Connect.NextHandleFunction = (req, res) => {
+  if (req.method === 'GET') {
+    return void checkDictation().then((available) => send(res, 200, JSON.stringify({ available, model: whisperModel() })));
+  }
+  if (req.method !== 'POST') return send(res, 405, '{"error":"method not allowed"}');
+  if (!localOrigin(req.headers.origin)) return send(res, 403, '{"error":"forbidden origin"}');
+  const id = Math.random().toString(36).slice(2, 10);
+  const raw = path.join(os.tmpdir(), `creator-dictate-${id}.audio`);
+  const wav = path.join(os.tmpdir(), `creator-dictate-${id}.wav`);
+  const clean = () => [raw, wav].forEach((file) => fs.rm(file, { force: true }, () => {}));
+  const out = fs.createWriteStream(raw);
+  let size = 0;
+  req.on('data', (chunk: Buffer) => {
+    size += chunk.length;
+    if (size > MAX_AUDIO) req.destroy();
+    else out.write(chunk);
+  });
+  req.on('close', () => {
+    if (!req.complete) {
+      out.destroy();
+      clean();
+    }
+  });
+  req.on('end', () =>
+    out.end(async () => {
+      const fail = (status: number, error: string) => {
+        clean();
+        send(res, status, JSON.stringify({ error }));
+      };
+      if (size === 0) return fail(400, 'No audio was sent');
+      if (!(await checkDictation())) return fail(501, 'Local transcription is not set up');
+      // Whatever the browser recorded (webm, mp4) becomes the 16 kHz mono WAV Whisper wants.
+      const converted = await new Promise<boolean>((resolve) =>
+        execFile('ffmpeg', ['-y', '-i', raw, '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', wav], { env: withBrew, timeout: 60_000 }, (error) =>
+          resolve(!error),
+        ),
+      );
+      if (!converted) return fail(400, 'The recording could not be read');
+      try {
+        await startWorker();
+      } catch (error) {
+        return fail(500, `The transcriber did not start: ${(error as Error).message}`);
+      }
+      const answer = await new Promise<{ text?: string; error?: string }>((resolve) => {
+        dictation.waiting.set(id, resolve);
+        dictation.worker!.stdin!.write(JSON.stringify({ id, wav, language: dictateSettings().dictateLanguage ?? null, hint: dictateSettings().dictateHint ?? null }) + '\n');
+      });
+      // The model takes memory, so let it go after ten quiet minutes.
+      if (dictation.idle) clearTimeout(dictation.idle);
+      dictation.idle = setTimeout(stopWorker, 10 * 60_000);
+      clean();
+      if (answer.error) return send(res, 500, JSON.stringify({ error: answer.error }));
+      send(res, 200, JSON.stringify({ text: answer.text ?? '' }));
+    }),
+  );
+};
+
 /** Tell open dashboards to reload a collection when Claude (or anyone) edits its file. */
 function watchData(server: ViteDevServer) {
   server.watcher.add(dataDir);
@@ -534,8 +682,12 @@ function localData(): Plugin {
       server.middlewares.use('/api/thumbs', images('thumbs'));
       server.middlewares.use('/api/files', files);
       server.middlewares.use('/api/autorun', autorun);
+      server.middlewares.use('/api/transcribe', transcribe);
       auto.notify = () => server.ws.send({ type: 'custom', event: 'autorun:changed', data: {} });
-      server.httpServer?.on('close', () => auto.child?.kill());
+      server.httpServer?.on('close', () => {
+        auto.child?.kill();
+        stopWorker();
+      });
       watchData(server);
     },
     configurePreviewServer(server) {

@@ -124,6 +124,10 @@ export interface Idea {
   focusStep?: string;
   /** Hooks Claude suggested, for the user to pick from in Focus. */
   hookOptions?: string[];
+  /** The direction the user gave for the script. Cleared by Claude once the script is rewritten. */
+  scriptBrief?: string;
+  /** The script as it was before Claude last changed it, so the user can go back. */
+  scriptPrev?: string;
   /** What the user wants changed in the next cut. Cleared by Claude once a new cut is rendered. */
   refine?: string;
   /** Cuts Claude rendered into data/projects/<id>/exports/, oldest first. */

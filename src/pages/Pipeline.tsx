@@ -10,6 +10,7 @@ import {
   type Platform,
   type Post,
 } from '../data/types';
+import { addDictation, Mic } from '../dictate';
 import { t } from '../i18n';
 import { fmt, fmtDate, medianViewsByAccount, uid } from '../lib';
 import { PlatformIcon } from '../PlatformIcon';
@@ -525,6 +526,7 @@ export function Pipeline() {
               }}
             />
             <div className="dump-actions">
+              <Mic onText={(text) => setCapture((current) => addDictation(current, text))} />
               <span className="muted small">{t('⌘ Enter to add')}</span>
               <button type="submit" disabled={!capture.trim()}>
                 {t('Add to inbox')}

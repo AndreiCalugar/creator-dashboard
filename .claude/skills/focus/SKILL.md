@@ -1,6 +1,6 @@
 ---
 name: focus
-description: Do Claude's part of a piece the user is making in Focus mode of the creator dashboard. Use when the user says "suggest hooks for my idea", "draft the script", "tighten the script", "edit the piece for my idea", "refine the edit", pastes a line from a Focus button, or drops a voiceover and footage and asks for a cut.
+description: Do Claude's part of a piece the user is making in Focus mode of the creator dashboard. Use when the user says "suggest hooks for my idea", "draft the script", "tighten the script", "rework the script", "edit the piece for my idea", "refine the edit", pastes a line from a Focus button, or drops a voiceover and footage and asks for a cut.
 ---
 
 # Focus
@@ -31,7 +31,7 @@ The dashboard refreshes by itself when you change the card or write a file into 
    If the card has a format, at least two follow its hook pattern.
 3. Do not set `hook` yourself. The user picks one in Focus.
 
-## Draft or tighten the script
+## Draft, tighten or rework the script
 
 Follow "Drafting a script" in the `process-inbox` skill. In addition:
 
@@ -40,7 +40,17 @@ Follow "Drafting a script" in the `process-inbox` skill. In addition:
 - Aim for the length of the piece: a reel is 60 to 150 spoken words (about 2.5 words a second).
 - Tightening keeps the user's own sentences. Cut and reorder; do not rewrite them in a
   different voice. Tell the user what you cut.
-- Write the result into `script`. Leave `focusStep` alone.
+- **The card's `scriptBrief` is the user's direction** ("make it funnier", "start with the
+  argument", "shorter"). Read it for every script request and follow it:
+  - Draft: write the script in that direction.
+  - "Rework the script of": rewrite the existing script the way the brief says. You may
+    rewrite sentences here, but keep the user's facts, their voice and what they clearly
+    want to say. Do not add stories or claims they did not give you.
+  - Tighten (no brief): cut and reorder only, as above.
+- Before changing an existing script, copy it into `scriptPrev`, so the user can go back.
+- Write the result into `script`, then set `scriptBrief` to an empty string so the box is
+  clear for the next round. Leave `focusStep` alone.
+- Tell the user in the request's `result`, in one line, what you changed.
 
 ## Edit the piece
 

@@ -104,6 +104,13 @@ export default {
     'Încă nu ai footage. Adaugă întâi măcar un clip, altfel nu are din ce să se facă un cut.',
   'Edit it with Claude': 'Editează cu Claude',
   'Cut {number}': 'Cut {number}',
+  'Direction for Claude': 'Direcție pentru Claude',
+  'Tell Claude where to take it.\nFor example: make it funnier, shorter, start with the argument about the desk, end with a question.':
+    'Spune-i lui Claude încotro să-l ducă.\nDe exemplu: fă-l mai amuzant, mai scurt, începe cu cearta pe birou, termină cu o întrebare.',
+  'Rework it with Claude': 'Refă-l cu Claude',
+  'Bring back the previous version': 'Adu înapoi versiunea dinainte',
+  'Leave the direction empty to only tighten: Claude cuts and reorders your own sentences.':
+    'Lasă direcția goală ca doar să-l strângă: Claude taie și reordonează propozițiile tale.',
   'What should change': 'Ce trebuie schimbat',
   'What should change?\nFor example: the cut at 0:12 is too late, use the mountain clip for the hook, captions are too small.':
     'Ce trebuie schimbat?\nDe exemplu: tăietura de la 0:12 vine prea târziu, folosește clipul cu muntele la hook, subtitrările sunt prea mici.',

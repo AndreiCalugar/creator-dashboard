@@ -3826,3 +3826,76 @@ button.tour-open {
     gap: 10px;
   }
 }
+
+/* ---------- Dictation: the mic button in a text box ---------- */
+
+.with-mic {
+  position: relative;
+}
+
+.with-mic > textarea {
+  display: block;
+  width: 100%;
+  padding-bottom: 44px;
+}
+
+.with-mic > .mic-wrap {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+}
+
+.mic-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+button.mic {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+button.mic:hover {
+  color: var(--text, inherit);
+}
+
+button.mic.is-recording {
+  border-color: #e5484d;
+  background: #e5484d;
+  color: #fff;
+  animation: mic-pulse 1.4s ease-in-out infinite;
+}
+
+button.mic.is-working {
+  opacity: 0.7;
+}
+
+.mic-problem {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.dump-actions .mic-wrap {
+  margin-right: auto;
+}
+
+@keyframes mic-pulse {
+  50% {
+    box-shadow: 0 0 0 6px rgb(229 72 77 / 0.22);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.mic.is-recording {
+    animation: none;
+  }
+}

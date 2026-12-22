@@ -158,6 +158,33 @@ translated, and the lines that buttons send to Claude stay in English.
 The tour opens by itself the first time the dashboard is opened and walks the top bar, one
 stop per page. It can be skipped, and replayed from the Tour button.
 
+## Dictation
+
+The script box, the "direction for Claude" boxes and the idea dump box have a mic button.
+Click it, talk, click again: the words are added to the box.
+
+- **Local Whisper (recommended).** The page records, and the dashboard's own server
+  transcribes with [faster-whisper](https://github.com/SYSTRAN/faster-whisper), so the audio
+  never leaves your computer. It needs Python 3.9+ and `ffmpeg`:
+
+  ```bash
+  pip install faster-whisper
+  ```
+
+  The first dictation downloads the model and loads it, which takes a while; after that the
+  model stays in memory for ten minutes. Optional settings in `data/settings.json`:
+
+  | Setting | What it does | Default |
+  |---|---|---|
+  | `whisperPython` | Path to the Python that has faster-whisper (a virtual env, for example) | `python3` (`python` on Windows) |
+  | `whisperModel` | `small` is quick; `large-v3` is much better outside English and slower | `small` |
+  | `dictateLanguage` | Two-letter code such as `ro`; leave out to detect it | detect |
+  | `dictateHint` | Names and terms to expect, e.g. `"Claude Code, reel, hook"` | none |
+
+- **Browser fallback.** Without faster-whisper, the button uses the browser's own speech
+  recognition where it exists (Chrome, Edge). That sends the audio to the browser vendor.
+- With neither, the button is not shown. System dictation tools still work in every box.
+
 ## Scanning a video
 
 On Inspire you can paste any video link, or press **Scan video** on a find, and Claude writes

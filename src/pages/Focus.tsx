@@ -5,6 +5,7 @@ import { AskClaude, Empty, PillarChip } from '../components';
 import { useCollection } from '../data/store';
 import type { Account, ContentKind, Format, Idea, IdeaStatus, Pillar, Platform, Post } from '../data/types';
 import { fileUrl, fmtSize, useFiles, type FileKind, type ProjectFile } from '../files';
+import { addDictation, Mic } from '../dictate';
 import { t } from '../i18n';
 import { daysAgo, uid } from '../lib';
 import { PlatformIcon } from '../PlatformIcon';
@@ -118,7 +119,20 @@ function Field(props: {
     setDraft(event.target.value);
     onDraft?.(event.target.value);
   };
-  return multiline ? <textarea {...common} onChange={onChange} /> : <input {...common} onChange={onChange} />;
+  if (!multiline) return <input {...common} onChange={onChange} />;
+  // Dictated words are added to the end and saved at once.
+  const dictated = (text: string) => {
+    const next = addDictation(draft, text);
+    setDraft(next);
+    onDraft?.(next);
+    onSave(next);
+  };
+  return (
+    <div className="with-mic">
+      <textarea {...common} onChange={onChange} />
+      <Mic onText={dictated} />
+    </div>
+  );
 }
 
 /** Drop files or pick them. Uploads one after another and shows how far along it is. */
@@ -421,11 +435,37 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
             </div>
             {beats}
           </div>
+          <Field
+            multiline
+            label={t('Direction for Claude')}
+            placeholder={t(
+              'Tell Claude where to take it.\nFor example: make it funnier, shorter, start with the argument about the desk, end with a question.',
+            )}
+            className="focus-refine"
+            value={idea.scriptBrief ?? ''}
+            onSave={(scriptBrief) => update({ scriptBrief: scriptBrief.trim() ? scriptBrief : undefined })}
+          />
           <div className="focus-ask">
-            <AskClaude prompt={ask(done.script ? 'Tighten the script of' : 'Draft the script for')}>
-              {done.script ? t('Tighten it with Claude') : t('Draft it with Claude')}
-            </AskClaude>
+            {!done.script ? (
+              <AskClaude prompt={ask('Draft the script for')}>{t('Draft it with Claude')}</AskClaude>
+            ) : idea.scriptBrief?.trim() ? (
+              <AskClaude prompt={ask('Rework the script of')}>{t('Rework it with Claude')}</AskClaude>
+            ) : (
+              <AskClaude prompt={ask('Tighten the script of')}>{t('Tighten it with Claude')}</AskClaude>
+            )}
+            {idea.scriptPrev && idea.scriptPrev !== idea.script && (
+              <button
+                type="button"
+                className="link small"
+                onClick={() => update({ script: idea.scriptPrev, scriptPrev: idea.script })}
+              >
+                {t('Bring back the previous version')}
+              </button>
+            )}
           </div>
+          <p className="muted small">
+            {t('Leave the direction empty to only tighten: Claude cuts and reorders your own sentences.')}
+          </p>
         </section>
       )}
 

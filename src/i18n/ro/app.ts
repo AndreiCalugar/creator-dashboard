@@ -20,6 +20,16 @@ export default {
     'Ca să le folosești pe ale tale, deschide folderul ăsta în Claude și lipește rândul pe care îl copiază butonul. Claude îți conectează conturile, îți propune pilonii și umple Idea board-ul.',
   'Set up with Claude': 'Configurează cu Claude',
 
+  Dictate: 'Dictează',
+  'Dictate (uses the browser’s speech recognition)': 'Dictează (folosește recunoașterea vocală a browserului)',
+  'Stop and write it down': 'Oprește și scrie',
+  'Writing it down…': 'Se scrie…',
+  Stop: 'Stop',
+  'Writing…': 'Se scrie…',
+  'The microphone is blocked. Allow it for this page in the browser.': 'Microfonul e blocat. Permite-l pentru pagina asta în browser.',
+  'That could not be transcribed. Try again.': 'Nu s-a putut transcrie. Mai încearcă.',
+  'No speech was heard.': 'Nu s-a auzit nimic.',
+
   'Platform tour': 'Turul platformei',
   'Skip the tour': 'Sari peste tur',
   Back: 'Înapoi',
