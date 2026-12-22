@@ -26,6 +26,15 @@ const KIND_LABEL: Record<ContentKind, string> = {
   video: 'Long video',
 };
 
+const KIND_HINT: Record<ContentKind, string> = {
+  reel: 'Vertical video with your voice over it',
+  carousel: 'Slides people swipe through',
+  text: 'Words only, written to be read',
+  video: 'Horizontal, longer than a minute',
+};
+
+type Screen = 'platform' | 'kind' | 'idea';
+
 const KINDS: Partial<Record<Platform, ContentKind[]>> = {
   instagram: ['reel', 'carousel'],
   tiktok: ['reel', 'carousel'],
@@ -564,6 +573,8 @@ function Start({ ideas, pillars, formats, posts, connected, pick, create, startE
   const [topic, setTopic] = useState('');
   const [formatId, setFormatId] = useState('');
   const [pillarId, setPillarId] = useState('');
+  const [screen, setScreen] = useState<Screen>('platform');
+  const [back, setBack] = useState(false);
 
   const inProgress = ideas
     .filter((idea) => idea.status !== 'posted' && (idea.focusStep || STAGE_RANK[idea.status] >= STAGE_RANK.scripted))
@@ -613,75 +624,118 @@ function Start({ ideas, pillars, formats, posts, connected, pick, create, startE
     });
   };
 
+  // One question per screen. Platforms with a single kind of piece skip the second question.
+  const kinds: ContentKind[] = platform ? (KINDS[platform] ?? ['text']) : [];
+  const screens: Screen[] = platform && kinds.length === 1 ? ['platform', 'idea'] : ['platform', 'kind', 'idea'];
+  const go = (to: Screen) => {
+    setBack(screens.indexOf(to) < screens.indexOf(screen));
+    setScreen(to);
+    window.scrollTo(0, 0);
+  };
+  const choosePlatform = (id: Platform) => {
+    const options = KINDS[id] ?? ['text'];
+    setPlatform(id);
+    setKind(options.length === 1 ? options[0] : options.includes(kind as ContentKind) ? kind : '');
+  };
+  const position = screens.indexOf(screen);
+
   return (
-    <>
-      {inProgress.length > 0 && (
+    <div key={screen} className={back ? 'focus-screen is-back' : 'focus-screen'}>
+      <p className="focus-count" aria-label={`Question ${position + 1} of ${screens.length}`}>
+        {screens.map((id, index) => (
+          <span key={id} className={index <= position ? 'is-on' : undefined} />
+        ))}
+      </p>
+
+      {screen === 'platform' && (
         <section className="focus-step">
-          <h1>Pick up where you left off</h1>
-          <ul className="focus-list">
-            {inProgress.map((idea) => (
-              <li key={idea.id}>
-                <button type="button" onClick={() => pick(idea.id)}>
-                  <span className="grow">
-                    <span className="focus-list-title">{idea.title}</span>
-                    <span className="muted small">
-                      {idea.kind ? KIND_LABEL[idea.kind] : 'Piece'} · {idea.status}
-                    </span>
-                  </span>
-                  <PillarChip pillar={pillars.find((pillar) => pillar.id === idea.pillarId)} />
-                  <span aria-hidden="true">→</span>
+          <h1>Where does it go first?</h1>
+          <p className="muted">Pick one. You decide about the other platforms at the very end.</p>
+          <div className="choice-grid" role="group" aria-label="Platform">
+            {connected.map((id) => {
+              const info = platformInfo(id);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className="choice-card"
+                  style={{ '--chip': info.color } as React.CSSProperties}
+                  aria-pressed={platform === id}
+                  aria-label={info.label}
+                  onClick={() => choosePlatform(id)}
+                  onDoubleClick={() => go((KINDS[id] ?? ['text']).length === 1 ? 'idea' : 'kind')}
+                >
+                  <PlatformIcon platform={id} />
+                  {/* The X mark already is its name. */}
+                  <span className="choice-name">{id === 'x' ? 'Twitter' : info.label}</span>
                 </button>
-              </li>
-            ))}
-          </ul>
+              );
+            })}
+          </div>
+          <footer className="focus-nav">
+            <span />
+            <button type="button" className="primary" disabled={!platform} onClick={() => go(screens[1])}>
+              Next →
+            </button>
+          </footer>
+
+          {inProgress.length > 0 && (
+            <>
+              <p className="label">Or pick up where you left off</p>
+              <ul className="focus-list">
+                {inProgress.map((idea) => (
+                  <li key={idea.id}>
+                    <button type="button" onClick={() => pick(idea.id)}>
+                      <span className="grow">
+                        <span className="focus-list-title">{idea.title}</span>
+                        <span className="muted small">
+                          {idea.kind ? KIND_LABEL[idea.kind] : 'Piece'} · {idea.status}
+                        </span>
+                      </span>
+                      <PillarChip pillar={pillars.find((pillar) => pillar.id === idea.pillarId)} />
+                      <span aria-hidden="true">→</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </section>
       )}
 
-      <section className="focus-step">
-        <h1>{inProgress.length > 0 ? 'Or start something new' : 'What are you making?'}</h1>
-        <p className="label">Where does it go first?</p>
-        <div className="focus-choices" role="group" aria-label="Platform">
-          {connected.map((id) => {
-            const info = platformInfo(id);
-            return (
-              <button
-                key={id}
-                type="button"
-                className="focus-choice"
-                style={{ '--chip': info.color } as React.CSSProperties}
-                aria-pressed={platform === id}
-                onClick={() => {
-                  setPlatform(id);
-                  const kinds = KINDS[id] ?? ['text'];
-                  setKind(kinds.length === 1 ? kinds[0] : kinds.includes(kind as ContentKind) ? kind : '');
-                }}
-              >
-                <PlatformIcon platform={id} />
-                {info.label}
+      {screen === 'kind' && platform && (
+        <section className="focus-step">
+          <h1>What kind of piece?</h1>
+          <p className="muted">For {platformInfo(platform).label}.</p>
+          <div className="choice-grid is-wide" role="group" aria-label="Kind of piece">
+            {kinds.map((id) => (
+              <button key={id} type="button" className="choice-card" aria-pressed={kind === id} onClick={() => setKind(id)} onDoubleClick={() => go('idea')}>
+                <span className="choice-title">{KIND_LABEL[id]}</span>
+                <span className="choice-sub">{KIND_HINT[id]}</span>
               </button>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+          <footer className="focus-nav">
+            <button type="button" onClick={() => go('platform')}>
+              ← Platform
+            </button>
+            <button type="button" className="primary" disabled={!kind} onClick={() => go('idea')}>
+              Next →
+            </button>
+          </footer>
+        </section>
+      )}
 
-        {platform && (
-          <>
-            <p className="label">What kind of piece?</p>
-            <div className="focus-choices" role="group" aria-label="Kind of piece">
-              {(KINDS[platform] ?? ['text']).map((id) => (
-                <button key={id} type="button" className="focus-choice" aria-pressed={kind === id} onClick={() => setKind(id)}>
-                  {KIND_LABEL[id]}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
+      {screen === 'idea' && platform && kind && (
+        <section className="focus-step">
+          <h1>Which idea?</h1>
+          <p className="muted">
+            {KIND_LABEL[kind]} for {platformInfo(platform).label}.
+          </p>
 
-        {platform && kind && (
-          <>
-            <p className="label">From your board</p>
-            {suggestions.length === 0 ? (
-              <p className="muted small">No waiting idea fits {platformInfo(platform).label} yet. Write a new one below.</p>
-            ) : (
+          {suggestions.length > 0 && (
+            <>
+              <p className="label">From your board</p>
               <ul className="focus-list">
                 {suggestions.map((idea) => (
                   <li key={idea.id}>
@@ -696,57 +750,63 @@ function Start({ ideas, pillars, formats, posts, connected, pick, create, startE
                   </li>
                 ))}
               </ul>
-            )}
+            </>
+          )}
 
-            <p className="label">Or a new one</p>
-            <form className="focus-new" onSubmit={addNew}>
-              <input aria-label="New idea" placeholder="What is it about?" value={topic} onChange={(event) => setTopic(event.target.value)} />
-              <button type="submit" disabled={!topic.trim()}>
-                Start
-              </button>
-            </form>
-            {pillars.length > 0 && (
-              <div className="watch-row" role="group" aria-label="Pillar">
-                <span className="muted small">Pillar</span>
-                {pillars.map((pillar) => (
+          <p className="label">{suggestions.length > 0 ? 'Or a new one' : 'Nothing on your board fits yet. Write a new one'}</p>
+          <form className="focus-new" onSubmit={addNew}>
+            <input aria-label="New idea" placeholder="What is it about?" value={topic} onChange={(event) => setTopic(event.target.value)} />
+            <button type="submit" disabled={!topic.trim()}>
+              Start
+            </button>
+          </form>
+          {pillars.length > 0 && (
+            <div className="watch-row" role="group" aria-label="Pillar">
+              <span className="muted small">Pillar</span>
+              {pillars.map((pillar) => (
+                <button
+                  key={pillar.id}
+                  type="button"
+                  className="pill pill-small"
+                  style={{ '--chip': pillar.color } as React.CSSProperties}
+                  aria-pressed={pillarId === pillar.id}
+                  onClick={() => setPillarId(pillarId === pillar.id ? '' : pillar.id)}
+                >
+                  <span className="pill-dot" aria-hidden="true" />
+                  {pillar.name}
+                </button>
+              ))}
+            </div>
+          )}
+          {formats.length > 0 && (
+            <div className="watch-row" role="group" aria-label="Format">
+              <span className="muted small">Format</span>
+              {formats
+                .filter((format) => !pillarId || !format.pillarIds || format.pillarIds.includes(pillarId))
+                .slice(0, 6)
+                .map((format) => (
                   <button
-                    key={pillar.id}
+                    key={format.id}
                     type="button"
                     className="pill pill-small"
-                    style={{ '--chip': pillar.color } as React.CSSProperties}
-                    aria-pressed={pillarId === pillar.id}
-                    onClick={() => setPillarId(pillarId === pillar.id ? '' : pillar.id)}
+                    title={format.hook}
+                    aria-pressed={formatId === format.id}
+                    onClick={() => setFormatId(formatId === format.id ? '' : format.id)}
                   >
-                    <span className="pill-dot" aria-hidden="true" />
-                    {pillar.name}
+                    {format.name}
                   </button>
                 ))}
-              </div>
-            )}
-            {formats.length > 0 && (
-              <div className="watch-row" role="group" aria-label="Format">
-                <span className="muted small">Format</span>
-                {formats
-                  .filter((format) => !pillarId || !format.pillarIds || format.pillarIds.includes(pillarId))
-                  .slice(0, 6)
-                  .map((format) => (
-                    <button
-                      key={format.id}
-                      type="button"
-                      className="pill pill-small"
-                      title={format.hook}
-                      aria-pressed={formatId === format.id}
-                      onClick={() => setFormatId(formatId === format.id ? '' : format.id)}
-                    >
-                      {format.name}
-                    </button>
-                  ))}
-              </div>
-            )}
-          </>
-        )}
-      </section>
-    </>
+            </div>
+          )}
+          <footer className="focus-nav">
+            <button type="button" onClick={() => go(screens[screens.length - 2])}>
+              ← Back
+            </button>
+            <span />
+          </footer>
+        </section>
+      )}
+    </div>
   );
 }
 

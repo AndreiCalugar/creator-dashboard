@@ -3041,3 +3041,130 @@ button.focus-choice[aria-pressed='true'] {
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+
+/* ---------- Focus start: one question per screen ---------- */
+
+.focus-screen {
+  animation: focus-slide 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --from: 56px;
+}
+
+.focus-screen.is-back {
+  --from: -56px;
+}
+
+@keyframes focus-slide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-screen {
+    animation: none;
+  }
+}
+
+.focus-count {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 28px;
+}
+
+.focus-count span {
+  width: 34px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.focus-count span.is-on {
+  background: var(--accent);
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.choice-grid.is-wide {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+button.choice-card {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  min-height: 132px;
+  padding: 18px 14px;
+  font-weight: 500;
+  transition:
+    transform 140ms ease,
+    border-color 140ms ease,
+    background 140ms ease;
+}
+
+.is-wide button.choice-card {
+  min-height: 190px;
+  justify-items: start;
+  align-content: end;
+  text-align: left;
+  padding: 24px;
+  gap: 6px;
+}
+
+button.choice-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--chip, var(--accent)) 60%, var(--line));
+}
+
+button.choice-card[aria-pressed='true'] {
+  border-color: var(--chip, var(--accent));
+  background: color-mix(in srgb, var(--chip, var(--accent)) 16%, var(--panel));
+  box-shadow: 0 0 0 1px var(--chip, var(--accent));
+}
+
+.choice-card svg {
+  width: 32px;
+  height: 32px;
+  color: var(--chip, currentColor);
+}
+
+.choice-name {
+  font-size: 1rem;
+}
+
+.choice-title {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.choice-sub {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.focus-step > .focus-nav {
+  border-top: 0;
+  padding-top: 8px;
+}
+
+@media (max-width: 680px) {
+  .choice-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .choice-grid.is-wide {
+    grid-template-columns: 1fr;
+  }
+
+  .is-wide button.choice-card {
+    min-height: 130px;
+  }
+}
