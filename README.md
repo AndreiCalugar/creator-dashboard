@@ -75,3 +75,7 @@ already signed in to.
 The app is Vite + React + TypeScript. `vite.config.ts` adds a small local API that reads and
 writes the files in `data/`, and `src/data/store.ts` is the only code that calls it. The
 record shapes are in `src/data/types.ts`. The Claude skills are in `.claude/skills/`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

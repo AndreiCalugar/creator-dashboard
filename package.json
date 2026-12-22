@@ -2,6 +2,7 @@
   "name": "creator-dashboard",
   "private": true,
   "version": "0.1.0",
+  "license": "MIT",
   "type": "module",
   "description": "Local-first content dashboard that Claude keeps up to date: analytics, trial reels, ideas and content pillars.",
   "scripts": {
