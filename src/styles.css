@@ -3533,3 +3533,20 @@ button.switch[aria-checked='true'] span {
 .find footer button {
   white-space: nowrap;
 }
+
+.scan-link {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 26px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.scan-link label {
+  font-weight: 600;
+}
+
+.scan-link p {
+  margin: 0;
+}

@@ -5,6 +5,7 @@ import type { Creator, Format, Idea, Inspiration, Pillar, Platform } from '../da
 import { fmt, fmtDate, uid } from '../lib';
 import { PlatformIcon } from '../PlatformIcon';
 import { platformInfo } from '../platforms';
+import { RUN_LINE, useQueue } from '../queue';
 
 /** New finds shown at once. Inspire is a short list to act on, not a feed to scroll. */
 const CAP = 10;
@@ -51,6 +52,9 @@ export function Inspire() {
   const [watchPillar, setWatchPillar] = useState('');
   const [formError, setFormError] = useState('');
   const [topics, setTopics] = useState<Record<string, string>>({});
+  const [link, setLink] = useState('');
+  const [linkError, setLinkError] = useState('');
+  const queue = useQueue();
 
   const error = creators.error ?? inspirations.error ?? formats.error ?? pillars.error ?? ideas.error;
   if (creators.loading || inspirations.loading || formats.loading || pillars.loading || ideas.loading) return null;
@@ -63,7 +67,8 @@ export function Inspire() {
 
   const fresh = inspirations.items
     .filter((item) => item.status === 'new' && inPillar(item.pillarId))
-    .sort((a, b) => (b.ratio ?? 0) - (a.ratio ?? 0));
+    // A link you pasted comes first: it has no ratio, and you just asked for it.
+    .sort((a, b) => Number(b.pasted ?? false) - Number(a.pasted ?? false) || (b.ratio ?? 0) - (a.ratio ?? 0));
   const shown = fresh.slice(0, CAP);
   const savedCount = inspirations.items.filter((item) => item.status === 'saved').length;
   const shownFormats = formats.items.filter((format) => !pillarId || !format.pillarIds || format.pillarIds.includes(pillarId));
@@ -121,6 +126,32 @@ export function Inspire() {
     };
     void ideas.save([...ideas.items, idea]);
     setTopics({ ...topics, [format.id]: '' });
+  };
+
+  /** A pasted video link becomes a find straight away, with a scan queued for Claude. */
+  const scanLink = (event: React.FormEvent) => {
+    event.preventDefault();
+    const url = link.trim();
+    const detected = HOSTS.find(([host]) => host.test(url))?.[1];
+    if (!/^https?:\/\/\S+$/.test(url) || !detected) {
+      setLinkError('Paste the full link to a video on Instagram, TikTok, YouTube, Threads, X or LinkedIn.');
+      return;
+    }
+    if (inspirations.items.some((item) => item.url.split('?')[0] === url.split('?')[0])) {
+      setLinkError('That video is already on this page.');
+      return;
+    }
+    const now = new Date().toISOString();
+    const id = `${detected}:pasted-${uid()}`;
+    void inspirations.save([
+      ...inspirations.items,
+      { id, creatorId: '', url, title: 'Pasted video', views: null, ratio: null, publishedAt: now, foundAt: now, status: 'new', pasted: true },
+    ]);
+    const prompt = `Scan the video of my Inspire find "Pasted video" (find ${id}) in the creator dashboard`;
+    queue.add(prompt);
+    if (!queue.runsAlone(prompt)) void navigator.clipboard.writeText(RUN_LINE).catch(() => {});
+    setLink('');
+    setLinkError('');
   };
 
   const addCreator = (event: React.FormEvent) => {
@@ -284,6 +315,30 @@ export function Inspire() {
         </div>
       )}
 
+      {!readOnly && (
+        <form className="scan-link" onSubmit={scanLink}>
+          <label htmlFor="scan-link">Seen a video worth studying?</label>
+          <div className="watch-row">
+            <input
+              id="scan-link"
+              value={link}
+              onChange={(event) => {
+                setLink(event.target.value);
+                setLinkError('');
+              }}
+              placeholder="Paste its link"
+              inputMode="url"
+            />
+            <button type="submit">Scan it</button>
+          </div>
+          <p className="muted small">
+            Claude watches it frame by frame and writes down the hook, the beats and the editing. Paste the copied
+            line into Claude to start.
+          </p>
+          {linkError && <p className="error small">{linkError}</p>}
+        </form>
+      )}
+
       {starting && (
         <ol className="inspire-steps">
           <li className={creators.items.length > 0 ? 'is-done' : 'is-next'}>
@@ -349,9 +404,18 @@ export function Inspire() {
                     <span className="find-icon" style={{ color: info.color }}>
                       <PlatformIcon platform={info.id} />
                     </span>
-                    {creator?.handle ?? info.label}
-                    <span className="muted"> · {fmtDate(item.publishedAt)}</span>
+                    {creator?.handle ?? item.by ?? info.label}
+                    {!(item.pasted && !item.scan) && <span className="muted"> · {fmtDate(item.publishedAt)}</span>}
                   </p>
+                  {item.pasted ? (
+                    <p className="find-verdict">
+                      <span className="muted small">
+                        Pasted by you
+                        {item.views != null && ` · ${fmt(item.views)} views`}
+                        {!item.scan && ' · waiting for the scan'}
+                      </span>
+                    </p>
+                  ) : (
                   <p className="find-verdict">
                     <span className="verdict-n up">{item.ratio != null ? `${item.ratio.toFixed(1)}x` : '–'}</span>
                     <span className="muted small">
@@ -359,6 +423,7 @@ export function Inspire() {
                       {item.views != null && ` · ${fmt(item.views)} views`}
                     </span>
                   </p>
+                  )}
                   <p className="find-hook">{item.hook ?? item.title}</p>
                   {item.why && <p className="muted small">{item.why}</p>}
                   <p className="meta">

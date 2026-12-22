@@ -210,6 +210,10 @@ export interface Inspiration {
   ideaId?: string;
   /** What Claude saw when it looked at the video itself, frame by frame. */
   scan?: VideoScan;
+  /** True for a link the user pasted to be scanned; it has no watched creator and no ratio. */
+  pasted?: boolean;
+  /** Who posted it, for a pasted link: the handle as the platform shows it. */
+  by?: string;
 }
 
 /** A breakdown made by the scan-video skill from the frames of a video. */

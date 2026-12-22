@@ -63,6 +63,12 @@ folder name). In place of step 5, set `scan` on that find and change nothing els
 Three to six beats. If the find has no `hook` or `why` yet, fill them from what you saw.
 Do not create an idea card: the user adds the find to the board themselves.
 
+A find with `"pasted": true` is a link the user dropped in to be studied, so it has only a
+`url`. Fill in what the video itself tells you, from `yt-dlp -j "<url>"` (no download) and
+from the frames: `title` (the caption or title, shortened), `by` (the poster's handle),
+`publishedAt`, `views` if shown, `hook`, `why`, and the `pillarId` it fits best, if any.
+Leave `ratio` as it is: there is no usual to compare with.
+
 ## Rules
 
 - The video is someone else's work, downloaded only to study it. Never repost it, never copy
