@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import type { Account, Pillar, Source } from './data/types';
+import type { Pillar, Source } from './data/types';
 import type { PlatformInfo } from './platforms';
 import { RUN_LINE, useQueue } from './queue';
 
-export function Avatar({ account, info }: { account?: Account; info: PlatformInfo }) {
+export function Avatar({ account, info }: { account?: { avatar?: string }; info: PlatformInfo }) {
   const [failed, setFailed] = useState(false);
   if (account?.avatar && !failed) {
     return (

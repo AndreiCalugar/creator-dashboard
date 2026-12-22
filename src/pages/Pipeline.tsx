@@ -298,6 +298,17 @@ function IdeaPanel({ idea, pillars, platforms, linked, readOnly, onSave, onDelet
               Ask Claude to draft the script
             </AskClaude>
           )}
+          {!readOnly && idea.status !== 'inbox' && (
+            <button
+              type="button"
+              onClick={() => {
+                localStorage.setItem('creator-dashboard:focus', idea.id);
+                window.location.hash = '#focus';
+              }}
+            >
+              Work on it in Focus
+            </button>
+          )}
           <span className="spacer" />
           {!readOnly && (
             <button

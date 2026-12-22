@@ -1,0 +1,45 @@
+[
+  {
+    "id": "tiktok:EXAMPLE7",
+    "creatorId": "cr2",
+    "url": "https://www.tiktok.com/@example.teacher/video/EXAMPLE7",
+    "title": "Stop exporting twice. Here is the setting nobody changes.",
+    "hook": "Stop exporting twice",
+    "why": "Names a habit most editors have, then fixes it with one setting shown on screen.",
+    "formatId": "fmt-one-mistake",
+    "pillarId": "teach",
+    "views": 41800,
+    "ratio": 4.4,
+    "publishedAt": "2026-12-17",
+    "foundAt": "2026-12-21T07:00:00Z",
+    "status": "new"
+  },
+  {
+    "id": "instagram:EXAMPLE9",
+    "creatorId": "cr1",
+    "url": "https://www.instagram.com/reel/EXAMPLE9/",
+    "title": "I rebuilt my whole intro in an afternoon. Here is every step.",
+    "hook": "I rebuilt my whole intro in an afternoon",
+    "why": "A concrete result with a time limit, and the steps are promised up front.",
+    "pillarId": "build",
+    "views": 52200,
+    "ratio": 2.9,
+    "publishedAt": "2026-12-15",
+    "foundAt": "2026-12-21T07:00:00Z",
+    "status": "new"
+  },
+  {
+    "id": "instagram:EXAMPLE8",
+    "creatorId": "cr1",
+    "url": "https://www.instagram.com/reel/EXAMPLE8/",
+    "title": "Stop naming files final_v2",
+    "hook": "Stop naming files final_v2",
+    "formatId": "fmt-one-mistake",
+    "pillarId": "build",
+    "views": 46800,
+    "ratio": 2.6,
+    "publishedAt": "2026-12-12",
+    "foundAt": "2026-12-21T07:00:00Z",
+    "status": "dismissed"
+  }
+]

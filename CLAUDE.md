@@ -22,6 +22,8 @@ files; Claude is what fetches analytics and researches ideas, through the skills
 - `src/data/store.ts` is the only module that talks to storage.
 - Buttons that need Claude go through `AskClaude` in `src/components.tsx`, which adds a record
   to `data/requests.json` (see `src/queue.tsx`). The `run-queue` skill works through them.
+- Files of one piece live in `data/projects/<idea id>/{voiceover,footage,exports,work}/`, served by
+  `/api/files` (`src/files.ts`). `data/editing.md`, if the user has one, describes their own editing setup.
 - Check changes with `npm run typecheck`.
 
 ## Skills
@@ -33,3 +35,5 @@ files; Claude is what fetches analytics and researches ideas, through the skills
 - `process-inbox`: sort the idea board's Inbox column, and draft scripts on cards
 - `scan-video`: break down a card's reference video from its frames
 - `research-ideas`: find outlier posts and save them as ideas
+- `focus`: Claude's part of a piece made in Focus mode: hooks, script, the edit from voiceover and footage, refining
+- `inspire`: check the watchlist for outliers and extract reusable formats (the Inspire page)

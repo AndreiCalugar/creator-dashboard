@@ -1,7 +1,16 @@
 // The shape of every file in data/ (and data.example/).
 // Each file is a JSON array of one of these records.
 
-export type CollectionName = 'accounts' | 'snapshots' | 'posts' | 'pillars' | 'ideas' | 'requests';
+export type CollectionName =
+  | 'accounts'
+  | 'snapshots'
+  | 'posts'
+  | 'pillars'
+  | 'ideas'
+  | 'requests'
+  | 'creators'
+  | 'inspirations'
+  | 'formats';
 
 export type Platform =
   | 'instagram'
@@ -87,6 +96,9 @@ export interface Pillar {
 
 /** `inbox` is the dump: raw thoughts and saved links nobody has sorted yet. */
 export const IDEA_STATUSES = ['inbox', 'idea', 'scripted', 'filmed', 'edited', 'posted'] as const;
+/** reel = short vertical video, video = long video, text = a written post or article. */
+export type ContentKind = 'reel' | 'carousel' | 'text' | 'video';
+
 export type IdeaStatus = (typeof IDEA_STATUSES)[number];
 
 /** ideas.json — the board: every piece of content from a raw thought to a published post. */
@@ -102,6 +114,20 @@ export interface Idea {
   /** 'research' = found by Claude or the user on someone else's account. */
   origin: 'own' | 'research';
   referenceUrl?: string;
+  /** Id in formats.json of the format this idea reuses. */
+  formatId?: string;
+  /** What kind of piece it is. Decides which steps Focus shows. */
+  kind?: ContentKind;
+  /** The platform it is made for first. The others are decided after it is posted. */
+  mainPlatform?: Platform;
+  /** The Focus step the user was on, so Focus reopens there. */
+  focusStep?: string;
+  /** Hooks Claude suggested, for the user to pick from in Focus. */
+  hookOptions?: string[];
+  /** What the user wants changed in the next cut. Cleared by Claude once a new cut is rendered. */
+  refine?: string;
+  /** Cuts Claude rendered into data/projects/<id>/exports/, oldest first. */
+  cuts?: { file: string; note?: string; at: string }[];
   /** Where this piece should go. Left out, it follows its pillar's platforms. */
   platforms?: Platform[];
   /** Platforms it has gone out on, ticked by hand or by sync. */
@@ -133,4 +159,69 @@ export interface ClaudeRequest {
   doneAt?: string;
   /** One line from Claude: what was done, or why it could not be. */
   result?: string;
+}
+
+/** creators.json — other people's accounts the user watches for inspiration. Not the user's own accounts. */
+export interface Creator {
+  id: string;
+  platform: Platform;
+  handle: string;
+  displayName?: string;
+  url?: string;
+  /** File name inside data/avatars/. */
+  avatar?: string;
+  /** The pillar this creator is a reference for. */
+  pillarId?: string;
+  /** ISO datetime */
+  addedAt: string;
+  /** ISO datetime of the last watchlist check that read this creator. */
+  lastCheckedAt?: string;
+  /** Median views of their recent posts at the last check. Outliers are measured against it. */
+  medianViews?: number | null;
+}
+
+/** inspirations.json — posts from the watchlist that did far better than that creator's usual. */
+export interface Inspiration {
+  /** `${platform}:${id on the platform}` */
+  id: string;
+  creatorId: string;
+  url: string;
+  /** Caption or title, shortened. */
+  title: string;
+  /** The opening line or on-screen text that stops the scroll. */
+  hook?: string;
+  /** One or two sentences from Claude on why it worked. A reading, not a fact. */
+  why?: string;
+  formatId?: string;
+  pillarId?: string;
+  views: number | null;
+  /** Views divided by the creator's median views. */
+  ratio: number | null;
+  /** ISO date or datetime */
+  publishedAt: string;
+  /** File name inside data/thumbs/. */
+  thumbnail?: string;
+  /** ISO datetime the watchlist check found it. */
+  foundAt: string;
+  status: 'new' | 'saved' | 'dismissed';
+  /** Id in ideas.json once it was added to the board. */
+  ideaId?: string;
+}
+
+/** formats.json — reusable patterns: a kind of hook plus a structure. An idea is a format plus a topic. */
+export interface Format {
+  id: string;
+  name: string;
+  /** The hook as a pattern with a blank, e.g. "I tried ___ for 30 days". */
+  hook: string;
+  /** The beats in order, one short line each. */
+  structure: string[];
+  why?: string;
+  /** 'own' = found in the user's posts, 'watchlist' = found in watched creators' posts. */
+  source: 'own' | 'watchlist';
+  /** Posts it was seen in. */
+  examples: { title: string; url?: string; ratio?: number | null }[];
+  pillarIds?: string[];
+  /** ISO datetime */
+  createdAt: string;
 }

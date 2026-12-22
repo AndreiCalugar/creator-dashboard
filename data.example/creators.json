@@ -1,0 +1,33 @@
+[
+  {
+    "id": "cr1",
+    "platform": "instagram",
+    "handle": "@example.builder",
+    "displayName": "Example Builder",
+    "url": "https://www.instagram.com/example.builder/",
+    "pillarId": "build",
+    "addedAt": "2026-12-10T09:00:00Z",
+    "lastCheckedAt": "2026-12-21T07:00:00Z",
+    "medianViews": 18000
+  },
+  {
+    "id": "cr2",
+    "platform": "tiktok",
+    "handle": "@example.teacher",
+    "displayName": "Example Teacher",
+    "url": "https://www.tiktok.com/@example.teacher",
+    "pillarId": "teach",
+    "addedAt": "2026-12-10T09:05:00Z",
+    "lastCheckedAt": "2026-12-21T07:00:00Z",
+    "medianViews": 9500
+  },
+  {
+    "id": "cr3",
+    "platform": "youtube",
+    "handle": "@example.shorts",
+    "displayName": "Example Shorts",
+    "url": "https://www.youtube.com/@example.shorts",
+    "pillarId": "teach",
+    "addedAt": "2026-12-14T18:30:00Z"
+  }
+]

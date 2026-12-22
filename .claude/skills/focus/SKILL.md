@@ -1,0 +1,102 @@
+---
+name: focus
+description: Do Claude's part of a piece the user is making in Focus mode of the creator dashboard. Use when the user says "suggest hooks for my idea", "draft the script", "tighten the script", "edit the piece for my idea", "refine the edit", pastes a line from a Focus button, or drops a voiceover and footage and asks for a cut.
+---
+
+# Focus
+
+Focus mode takes one card from the idea board through: idea → script → voiceover → footage →
+edit → publish → cross-post. The user does the creative part (the idea, the voice, the
+filming). You do the hooks on request, the script draft, and the edit.
+
+Prompts from Focus buttons name the card: `… my idea "<title>" (card <id>) …`. Find the
+record with that `id` in `data/ideas.json` (shape `Idea` in `src/data/types.ts`). The card's
+files are in `data/projects/<id>/`:
+
+| Folder | What | Who writes it |
+|---|---|---|
+| `voiceover/` | The recorded voice (m4a, wav, mp3, mov) | The user, by dropping it in Focus |
+| `footage/` | Raw clips, untouched originals | The user |
+| `exports/` | Finished cuts, `cut-01.mp4`, `cut-02.mp4`, … | You |
+| `work/` | Your intermediate files (transcripts, contact sheets, edit list) | You |
+
+The dashboard refreshes by itself when you change the card or write a file into `exports/`.
+
+## Suggest hooks
+
+1. Read the card (title, notes, pillar, `formatId`), the format in `data/formats.json` if it
+   has one, and the user's best posts in the same pillar for how they open.
+2. Write five hooks into the card's `hookOptions`, in the language the user posts in. Vary
+   the angle: a result, a question, a contrast, a number, a confession. Twelve words at most.
+   If the card has a format, at least two follow its hook pattern.
+3. Do not set `hook` yourself. The user picks one in Focus.
+
+## Draft or tighten the script
+
+Follow "Drafting a script" in the `process-inbox` skill. In addition:
+
+- Open with the card's `hook`, word for word, if it has one.
+- If the card has a format, follow its beats in order.
+- Aim for the length of the piece: a reel is 60 to 150 spoken words (about 2.5 words a second).
+- Tightening keeps the user's own sentences. Cut and reorder; do not rewrite them in a
+  different voice. Tell the user what you cut.
+- Write the result into `script`. Leave `focusStep` alone.
+
+## Edit the piece
+
+First check `data/editing.md`. If it exists, it describes this user's own editing setup
+(their tools, their caption style, their rules). Follow it instead of the default below, and
+still deliver the result as described under "Deliver".
+
+Default, with `ffmpeg` and `ffprobe` on the machine (if they are missing, say so and stop):
+
+1. **Check the material.** There must be a voiceover and at least one clip. `ffprobe` every
+   file: duration, size, orientation, frame rate. Never modify or move anything in
+   `footage/` or `voiceover/`.
+2. **Know the voice.** Transcribe the voiceover with word timings if a speech-to-text tool is
+   available on the machine (for example whisper). Without one, split the card's `script`
+   into sentences and spread them over the voiceover's length by word count, and tell the
+   user the timing is estimated.
+3. **Look at every clip.** Make a contact sheet per clip into `work/sheets/` and read each
+   one, so you know what every clip shows:
+   `ffmpeg -i clip.mov -vf "fps=1,scale=320:-2,tile=5x4" -frames:v 1 -q:v 3 sheet.jpg`
+4. **Write the edit list** to `work/edl.json`: for each stretch of the voiceover, which clip,
+   its in and out point, and why. Rules:
+   - The first two seconds get the most striking frame that matches the first spoken line.
+   - Each phrase gets the clip that shows what is being said.
+   - Shots of one to three seconds, hard cuts on the rhythm of the voice, no transitions.
+   - Do not reuse a shot unless there is nothing else.
+5. **Render** a vertical 1080×1920, 30 fps, H.264 MP4 with the voiceover as its audio:
+   scale and centre-crop each shot to fill the frame, concatenate, mux the voice. HDR footage
+   (`color_transfer` `arib-std-b67` or `smpte2084`) needs tonemapping to SDR or it looks
+   washed out; if your ffmpeg cannot do that, say so in the cut's note.
+6. **Captions** only if the user asked for them or `data/editing.md` says so.
+
+### Deliver
+
+- Write the file as `data/projects/<id>/exports/cut-NN.mp4`, numbering up from the last cut.
+  Never overwrite an earlier cut.
+- Add `{ "file": "cut-NN.mp4", "note": "…", "at": "<ISO datetime>" }` to the card's `cuts`.
+  The note is two or three sentences for the user: what the cut does, and what you were
+  unsure about (a line with no matching clip, estimated timing, a clip you left out).
+- Watch your own render before reporting: make a contact sheet of it and check the cuts land
+  where you meant and nothing is black, stretched or sideways.
+- Leave the card's `status` alone. The user moves on with "This cut is good".
+
+## Refine the edit
+
+1. Read the card's `refine` text: that is what the user wants changed in the latest cut.
+   If it is empty, ask what should change.
+2. Change `work/edl.json` accordingly and render the next `cut-NN.mp4`. Change only what was
+   asked; keep the rest of the cut the same.
+3. Add the new cut to `cuts` with a note listing what changed, and set `refine` to an empty
+   string so the box is clear for the next round.
+
+## Rules
+
+- Never post, publish or schedule anything. Publishing is the user's step.
+- Originals are never edited, moved or deleted. Everything you make goes in `exports/` or
+  `work/`.
+- Do not invent a line of voiceover or put words in the user's mouth: the audio is theirs.
+- A render that takes minutes runs in the background; tell the user it has started.
+- `data/` is never committed.

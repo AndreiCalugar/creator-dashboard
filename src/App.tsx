@@ -3,6 +3,8 @@ import { AskClaude } from './components';
 import { useCollection } from './data/store';
 import type { Account } from './data/types';
 import { Best } from './pages/Best';
+import { Focus } from './pages/Focus';
+import { Inspire } from './pages/Inspire';
 import { Overview } from './pages/Overview';
 import { Pillars } from './pages/Pillars';
 import { Pipeline } from './pages/Pipeline';
@@ -13,6 +15,7 @@ import { QueueButton, QueueProvider } from './queue';
 const TABS = [
   { id: 'overview', label: 'Overview', page: Overview, group: null },
   { id: 'pillars', label: 'Pillars', page: Pillars, group: 'Plan' },
+  { id: 'inspire', label: 'Inspire', page: Inspire, group: 'Plan' },
   { id: 'ideas', label: 'Idea board', page: Pipeline, group: 'Plan' },
   { id: 'week', label: 'This week', page: Week, group: 'Track' },
   { id: 'best', label: 'Best posts', page: Best, group: 'Track' },
@@ -20,7 +23,7 @@ const TABS = [
 
 function tabFromHash(): string {
   const id = window.location.hash.slice(1);
-  return TABS.some((tab) => tab.id === id) ? id : TABS[0].id;
+  return id === 'focus' || TABS.some((tab) => tab.id === id) ? id : TABS[0].id;
 }
 
 export function App() {
@@ -32,6 +35,15 @@ export function App() {
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
+
+  // Focus takes the whole screen: one piece of content, no tabs, no numbers.
+  if (active === 'focus') {
+    return (
+      <QueueProvider>
+        <Focus />
+      </QueueProvider>
+    );
+  }
 
   const Page = TABS.find((tab) => tab.id === active)!.page;
 
@@ -50,6 +62,11 @@ export function App() {
               <a href={`#${tab.id}`} aria-current={tab.id === active ? 'page' : undefined}>
                 {tab.label}
               </a>
+              {tab.id === 'overview' && (
+                <a href="#focus" className="nav-focus">
+                  Focus
+                </a>
+              )}
             </Fragment>
           ))}
         </nav>

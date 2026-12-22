@@ -25,7 +25,9 @@ line to have you do them all.
    | connect my … account | `connect-account` |
    | process my inbox | `process-inbox` |
    | scan the reference video | `scan-video` |
-   | draft the script | `process-inbox` (script section) |
+   | suggest hooks, draft or tighten the script, edit the piece, refine the edit (with `card <id>`) | `focus` |
+   | draft the script (no card id) | `process-inbox` (script section) |
+   | check my watchlist, find formats | `inspire` |
 
    A sync request runs before anything that reads posts (pillars, ideas), whatever the order.
 4. As soon as one is finished, update its record and write the file, so the dashboard ticks

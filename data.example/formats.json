@@ -1,0 +1,55 @@
+[
+  {
+    "id": "fmt-before-after",
+    "name": "Before / after in one cut",
+    "hook": "This took me ___. Now it takes ___.",
+    "structure": [
+      "Show the slow old way for two seconds",
+      "Hard cut to the result",
+      "Walk back through the one change that made the difference",
+      "End on the number"
+    ],
+    "why": "The payoff is on screen in the first three seconds, so the rest is explanation people chose to watch.",
+    "source": "own",
+    "examples": [
+      {
+        "title": "From 3 hours of editing to 20 minutes",
+        "url": "https://www.instagram.com/reel/EXAMPLE1/",
+        "ratio": 3.1
+      }
+    ],
+    "pillarIds": [
+      "build"
+    ],
+    "createdAt": "2026-12-18T10:00:00Z"
+  },
+  {
+    "id": "fmt-one-mistake",
+    "name": "The one mistake",
+    "hook": "Stop doing ___ when you ___",
+    "structure": [
+      "Name the mistake as the viewer's own habit",
+      "Show it going wrong",
+      "Show the fix in one step",
+      "Say who it does not apply to"
+    ],
+    "why": "It calls out something the viewer already does, which is a reason to stay and a reason to send it to someone.",
+    "source": "watchlist",
+    "examples": [
+      {
+        "title": "Stop exporting twice",
+        "url": "https://www.tiktok.com/@example.teacher/video/EXAMPLE7",
+        "ratio": 4.4
+      },
+      {
+        "title": "Stop naming files final_v2",
+        "url": "https://www.instagram.com/reel/EXAMPLE8/",
+        "ratio": 2.6
+      }
+    ],
+    "pillarIds": [
+      "teach"
+    ],
+    "createdAt": "2026-12-21T07:00:00Z"
+  }
+]

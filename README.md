@@ -6,6 +6,11 @@ A content dashboard that runs on your own computer and is kept up to date by Cla
   connect (Instagram, TikTok, YouTube, Threads, X, Facebook, LinkedIn, Substack, Bluesky)
 - **This week**: what went out this week on every platform, with a details panel per post
 - **Best posts**: posts ranked by views against their account's median, per pillar
+- **Focus**: one piece at a time, away from the numbers. Pick a platform and a kind of piece,
+  then go step by step: idea, script, voiceover, footage, the edit (Claude cuts it from your
+  voiceover and clips), refine, publish, and only then decide where to cross-post
+- **Inspire**: a watchlist of creators you learn from, the few posts that beat their usual,
+  and reusable formats (a hook with a blank plus the beats) that turn into ideas in one step
 - **Idea board**: dump thoughts and saved links into an inbox, then move each card from idea to
   posted. The hook and script are written on the card, each card has its platforms, and a
   card can be marked as a test (for example a trial reel)
@@ -60,6 +65,8 @@ line to paste into Claude.
 | `/process-inbox` | Sorts the inbox: reads each saved link, picks a pillar, suggests a hook |
 | `/scan-video` | Breaks down a card's reference video from its frames (needs `yt-dlp` and `ffmpeg`) |
 | `/research-ideas` | Finds posts that outperformed in your niche and saves them as ideas |
+| "check my watchlist" | Reads the creators on your Inspire watchlist and keeps their outliers, at most 10 per check |
+| "find formats in my best posts" | Extracts reusable formats from what already worked for you |
 | "add an idea about X to the tutorials pillar" | Claude edits `data/ideas.json` directly |
 
 Buttons in the dashboard such as **Sync now**, **Connect** or **Suggest ideas** cannot reach
