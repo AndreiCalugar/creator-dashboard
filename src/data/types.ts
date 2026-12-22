@@ -208,6 +208,24 @@ export interface Inspiration {
   status: 'new' | 'saved' | 'dismissed';
   /** Id in ideas.json once it was added to the board. */
   ideaId?: string;
+  /** What Claude saw when it looked at the video itself, frame by frame. */
+  scan?: VideoScan;
+}
+
+/** A breakdown made by the scan-video skill from the frames of a video. */
+export interface VideoScan {
+  /** ISO datetime */
+  at: string;
+  /** The first three seconds: what is on screen and what the text says. */
+  hook: string;
+  /** The beats in order, each with a rough timestamp. */
+  structure: string[];
+  /** Shot length, text style, b-roll, anything repeated. */
+  editing: string;
+  /** What to borrow, and what to do differently. */
+  borrow: string;
+  /** Where the spoken words came from; "none" means only the pictures were analysed. */
+  words: 'captions' | 'transcript' | 'none';
 }
 
 /** formats.json — reusable patterns: a kind of hook plus a structure. An idea is a format plus a topic. */

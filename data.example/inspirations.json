@@ -12,7 +12,21 @@
     "ratio": 4.4,
     "publishedAt": "2026-12-17",
     "foundAt": "2026-12-21T07:00:00Z",
-    "status": "new"
+    "status": "new",
+    "scan": {
+      "at": "2026-12-21T07:05:00Z",
+      "hook": "A hand hovers over an export button; large white text says \"Stop exporting twice\".",
+      "structure": [
+        "0:00 the habit: the same export started twice",
+        "0:04 why it happens: one setting left on its default",
+        "0:11 the fix, shown on screen with the setting circled",
+        "0:19 before and after export times side by side",
+        "0:24 call to action: save this for your next edit"
+      ],
+      "editing": "Shots of two to three seconds, screen recording throughout, one line of large text per shot, a zoom on every click.",
+      "borrow": "Name the habit in the first second and show the fix on screen. Use your own tool and your own numbers.",
+      "words": "captions"
+    }
   },
   {
     "id": "instagram:EXAMPLE9",

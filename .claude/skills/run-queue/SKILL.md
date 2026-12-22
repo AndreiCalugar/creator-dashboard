@@ -24,7 +24,7 @@ line to have you do them all.
    | sync | `sync` |
    | connect my … account | `connect-account` |
    | process my inbox | `process-inbox` |
-   | scan the reference video | `scan-video` |
+   | scan the reference video, scan the video of my Inspire find | `scan-video` |
    | suggest hooks, draft or tighten the script, edit the piece, refine the edit (with `card <id>`) | `focus` |
    | draft the script (no card id) | `process-inbox` (script section) |
    | check my watchlist, find formats, suggest creators | `inspire` |

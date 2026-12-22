@@ -83,6 +83,8 @@ export function Inspire() {
       `Inspired by ${creator?.handle ?? 'a watched creator'}${item.ratio != null ? `, ${item.ratio.toFixed(1)}x their usual views` : ''}.`,
       item.why && `Why it worked: ${item.why}`,
       format && `Format: ${format.name}\n${format.structure.map((beat, index) => `${index + 1}. ${beat}`).join('\n')}`,
+      item.scan &&
+        `Video breakdown:\nHook (0–3s): ${item.scan.hook}\n${item.scan.structure.map((beat) => `- ${beat}`).join('\n')}\nEditing: ${item.scan.editing}\nBorrow: ${item.scan.borrow}`,
     ]
       .filter(Boolean)
       .join('\n\n');
@@ -363,11 +365,36 @@ export function Inspire() {
                     <PillarChip pillar={pillarOf(item.pillarId)} />
                     {format && <span className="chip chip-format">{format.name}</span>}
                   </p>
+                  {item.scan && (
+                    <details className="find-scan">
+                      <summary>Video breakdown</summary>
+                      <p className="label">First 3 seconds</p>
+                      <p className="small">{item.scan.hook}</p>
+                      <p className="label">How it goes</p>
+                      <ol className="small">
+                        {item.scan.structure.map((beat) => (
+                          <li key={beat}>{beat}</li>
+                        ))}
+                      </ol>
+                      <p className="label">Editing</p>
+                      <p className="small">{item.scan.editing}</p>
+                      <p className="label">What to borrow</p>
+                      <p className="small">{item.scan.borrow}</p>
+                      {item.scan.words === 'none' && (
+                        <p className="muted small">From the pictures only: the spoken words were not analysed.</p>
+                      )}
+                    </details>
+                  )}
                   <footer>
                     {!readOnly && (
                       <button type="button" className="primary" onClick={() => addToBoard(item)}>
                         Add to board
                       </button>
+                    )}
+                    {!item.scan && (
+                      <AskClaude prompt={`Scan the video of my Inspire find "${(item.hook ?? item.title).slice(0, 60)}" (find ${item.id}) in the creator dashboard`}>
+                        Scan video
+                      </AskClaude>
                     )}
                     <a className="small" href={item.url} target="_blank" rel="noreferrer">
                       Open ↗

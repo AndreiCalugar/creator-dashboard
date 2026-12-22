@@ -1,6 +1,6 @@
 ---
 name: scan-video
-description: Look at a reference video frame by frame and write the breakdown onto its idea card. Use when the user says "scan the reference video", "break down this video", or pastes the line from the Scan video button on an idea card.
+description: Look at a video frame by frame and write the breakdown onto its idea card or its Inspire find. Use when the user says "scan the reference video", "scan the video of my Inspire find", "break down this video", or pastes the line from a Scan video button.
 ---
 
 # Scan a reference video
@@ -41,6 +41,27 @@ burned-in captions, or if a transcript can be made (step 4). Say which it was in
      - Editing: shot length, text style, b-roll, anything repeated
      - What to borrow, and what to do differently for the user's own version
 6. **Clean up.** Delete `video.*` and `audio.wav`. Keep the sheets only if the user asks.
+
+## An Inspire find
+
+When the request names a find ("Scan the video of my Inspire find … (find <id>)"), the video
+is the `url` of that record in `data/inspirations.json`. Steps 1 to 4 and 6 are the same,
+with `data/scans/find-<number>/` as the folder (the id has a colon, so do not use it as a
+folder name). In place of step 5, set `scan` on that find and change nothing else:
+
+```json
+{
+  "at": "<ISO datetime>",
+  "hook": "What is on screen in the first three seconds and what the text says",
+  "structure": ["0:00 setup: …", "0:04 turn: …", "0:21 payoff: …"],
+  "editing": "Shot length, text style, b-roll, anything repeated",
+  "borrow": "What to borrow, and what to do differently for the user's own version",
+  "words": "captions | transcript | none"
+}
+```
+
+Three to six beats. If the find has no `hook` or `why` yet, fill them from what you saw.
+Do not create an idea card: the user adds the find to the board themselves.
 
 ## Rules
 

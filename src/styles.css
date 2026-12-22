@@ -3499,3 +3499,37 @@ button.switch[aria-checked='true'] span {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.find-scan {
+  margin: 4px 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.find-scan summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.find-scan .label {
+  margin: 12px 0 2px;
+}
+
+.find-scan p.small,
+.find-scan ol {
+  margin: 0;
+}
+
+.find-scan ol {
+  padding-left: 18px;
+}
+
+.find footer {
+  flex-wrap: wrap;
+}
+
+.find footer button {
+  white-space: nowrap;
+}
