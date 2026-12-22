@@ -1,5 +1,7 @@
+import { locale } from './i18n';
+
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
-const day = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' });
+const day = () => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short' });
 
 export function fmt(value: number | null | undefined): string {
   return value == null ? '—' : compact.format(value);
@@ -7,7 +9,7 @@ export function fmt(value: number | null | undefined): string {
 
 export function fmtDate(iso: string): string {
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : day.format(date);
+  return Number.isNaN(date.getTime()) ? iso : day().format(date);
 }
 
 export function median(values: number[]): number | null {

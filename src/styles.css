@@ -3550,3 +3550,112 @@ button.switch[aria-checked='true'] span {
 .scan-link p {
   margin: 0;
 }
+
+/* Top bar tools: the queue, the language switch and the tour button. */
+.topbar-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.topbar-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lang {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.lang button {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+}
+
+.lang button[aria-pressed='true'] {
+  background: var(--accent);
+  color: #14100c;
+  font-weight: 700;
+}
+
+button.tour-open {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+/* The platform tour. */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+}
+
+.tour-dim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.62);
+}
+
+.tour-spot {
+  position: fixed;
+  border-radius: 12px;
+  outline: 2px solid var(--accent);
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.62);
+  transition:
+    top 0.22s ease,
+    left 0.22s ease,
+    width 0.22s ease,
+    height 0.22s ease;
+  pointer-events: none;
+}
+
+.tour-card {
+  position: fixed;
+  padding: 18px 20px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel, var(--bg));
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.45);
+}
+
+.tour-card h2 {
+  margin: 2px 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.tour-card p {
+  margin: 0;
+}
+
+.tour-count {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.tour-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-spot {
+    transition: none;
+  }
+}

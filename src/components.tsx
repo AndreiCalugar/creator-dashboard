@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { Pillar, Source } from './data/types';
+import { t } from './i18n';
 import type { PlatformInfo } from './platforms';
 import { RUN_LINE, useQueue } from './queue';
 
@@ -41,7 +42,11 @@ export function AskClaude({ prompt, children }: { prompt: string; children: stri
       type="button"
       className={queued ? 'ask is-queued' : 'ask'}
       title={
-        alone ? `Starts Claude: "${prompt}"` : queue.enabled ? `Adds to the queue for Claude: "${prompt}"` : `Copies: "${prompt}"`
+        alone
+          ? t('Starts Claude: "{prompt}"', { prompt })
+          : queue.enabled
+            ? t('Adds to the queue for Claude: "{prompt}"', { prompt })
+            : t('Copies: "{prompt}"', { prompt })
       }
       onClick={() => {
         if (queue.enabled) queue.add(prompt);
@@ -58,13 +63,13 @@ export function AskClaude({ prompt, children }: { prompt: string; children: stri
       }}
     >
       {alone && queued && !stuck
-        ? 'Claude is on it…'
+        ? t('Claude is on it…')
         : flash
           ? queue.enabled
-            ? 'Queued. Paste in Claude'
-            : 'Copied. Paste it in Claude'
+            ? t('Queued. Paste in Claude')
+            : t('Copied. Paste it in Claude')
           : queued
-            ? 'Queued ✓'
+            ? t('Queued ✓')
             : children}
     </button>
     {problem && <span className="ask-problem">{problem}</span>}
@@ -73,7 +78,7 @@ export function AskClaude({ prompt, children }: { prompt: string; children: stri
 }
 
 export function PillarChip({ pillar }: { pillar?: Pillar }) {
-  if (!pillar) return <span className="chip chip-none">No pillar</span>;
+  if (!pillar) return <span className="chip chip-none">{t('No pillar')}</span>;
   return (
     <span className="chip" style={{ '--chip': pillar.color } as React.CSSProperties}>
       {pillar.name}
@@ -84,7 +89,7 @@ export function PillarChip({ pillar }: { pillar?: Pillar }) {
 const SOURCE_LABEL: Record<Source, string> = { vidiq: 'vidIQ', chrome: 'Chrome', manual: 'Manual' };
 
 export function SourceBadge({ source }: { source: Source }) {
-  return <span className="badge">{SOURCE_LABEL[source]}</span>;
+  return <span className="badge">{t(SOURCE_LABEL[source])}</span>;
 }
 
 export function Sparkline({ values }: { values: number[] }) {

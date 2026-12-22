@@ -9,7 +9,9 @@ import { Overview } from './pages/Overview';
 import { Pillars } from './pages/Pillars';
 import { Pipeline } from './pages/Pipeline';
 import { Week } from './pages/Week';
+import { setLang, t, useLang } from './i18n';
 import { QueueButton, QueueProvider } from './queue';
+import { Tour, tourSeen } from './tour';
 
 // Ordered as the loop runs: decide what to make, then see how it did.
 const TABS = [
@@ -29,6 +31,10 @@ function tabFromHash(): string {
 export function App() {
   const [active, setActive] = useState(tabFromHash);
   const { mode, loading } = useCollection<Account>('accounts');
+  // Reading the language here redraws every page when it changes.
+  const lang = useLang();
+  // The tour opens by itself the first time, on any page but Focus.
+  const [tour, setTour] = useState(() => !tourSeen() && tabFromHash() !== 'focus');
 
   useEffect(() => {
     const onHash = () => setActive(tabFromHash());
@@ -55,38 +61,57 @@ export function App() {
           <span className="brand-dot" aria-hidden="true" />
           Creator Dashboard
         </div>
-        <nav aria-label="Pages">
+        <nav aria-label={t('Pages')}>
           {TABS.map((tab, index) => (
             <Fragment key={tab.id}>
-              {tab.group && tab.group !== TABS[index - 1].group && <span className="nav-group">{tab.group}</span>}
-              <a href={`#${tab.id}`} aria-current={tab.id === active ? 'page' : undefined}>
-                {tab.label}
+              {tab.group && tab.group !== TABS[index - 1].group && <span className="nav-group">{t(tab.group)}</span>}
+              <a href={`#${tab.id}`} data-tour={tab.id} aria-current={tab.id === active ? 'page' : undefined}>
+                {t(tab.label)}
               </a>
               {tab.id === 'overview' && (
-                <a href="#focus" className="nav-focus">
-                  Focus
+                <a href="#focus" className="nav-focus" data-tour="focus">
+                  {t('Focus')}
                 </a>
               )}
             </Fragment>
           ))}
         </nav>
-        <QueueButton />
+        <div className="topbar-tools">
+          <span data-tour="queue">
+            <QueueButton />
+          </span>
+          <span className="topbar-pair" data-tour="tools">
+            <span className="lang" role="group" aria-label={t('Language')}>
+              <button type="button" aria-pressed={lang === 'en'} title={t('English')} onClick={() => setLang('en')}>
+                EN
+              </button>
+              <button type="button" aria-pressed={lang === 'ro'} title={t('Romanian')} onClick={() => setLang('ro')}>
+                RO
+              </button>
+            </span>
+            <button type="button" className="tour-open" title={t('Replay the platform tour')} onClick={() => setTour(true)}>
+              {t('Tour')}
+            </button>
+          </span>
+        </div>
       </header>
 
       {!loading && mode === 'example' && (
         <div className="banner">
           <p>
-            <strong>You are looking at example data.</strong> To use your own, open this folder in Claude and
-            paste the line this button copies. Claude connects your accounts, proposes your pillars and fills
-            the idea board.
+            <strong>{t('You are looking at example data.')}</strong>{' '}
+            {t(
+              'To use your own, open this folder in Claude and paste the line this button copies. Claude connects your accounts, proposes your pillars and fills the idea board.',
+            )}
           </p>
-          <AskClaude prompt="Set up my creator dashboard">Set up with Claude</AskClaude>
+          <AskClaude prompt="Set up my creator dashboard">{t('Set up with Claude')}</AskClaude>
         </div>
       )}
 
       <main>
         <Page />
       </main>
+      {tour && <Tour onClose={() => setTour(false)} />}
     </div>
     </QueueProvider>
   );

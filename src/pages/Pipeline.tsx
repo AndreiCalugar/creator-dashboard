@@ -10,6 +10,7 @@ import {
   type Platform,
   type Post,
 } from '../data/types';
+import { t } from '../i18n';
 import { fmt, fmtDate, medianViewsByAccount, uid } from '../lib';
 import { PlatformIcon } from '../PlatformIcon';
 import { platformInfo } from '../platforms';
@@ -91,7 +92,7 @@ function IdeaPanel({ idea, pillars, platforms, linked, readOnly, onSave, onDelet
     <dialog
       ref={ref}
       className="details panel"
-      aria-label="Idea"
+      aria-label={t('Idea')}
       onClose={onClose}
       onClick={(event) => event.target === ref.current && ref.current?.close()}
     >
@@ -105,35 +106,35 @@ function IdeaPanel({ idea, pillars, platforms, linked, readOnly, onSave, onDelet
       >
         <input
           className="panel-title"
-          aria-label="Title"
+          aria-label={t('Title')}
           value={draft.title}
           disabled={readOnly}
           onChange={(e) => set({ title: e.target.value })}
         />
         <div className="panel-main">
           <label>
-            Hook
-            <input placeholder="The first sentence" {...text('hook')} />
+            {t('Hook')}
+            <input placeholder={t('The first sentence')} {...text('hook')} />
           </label>
           <label>
-            Script
+            {t('Script')}
             <textarea
               className="script"
               rows={14}
-              placeholder="Write it here, or ask Claude to draft it"
+              placeholder={t('Write it here, or ask Claude to draft it')}
               {...text('script')}
             />
           </label>
           <label>
-            Notes
+            {t('Notes')}
             <textarea rows={3} {...text('notes')} />
           </label>
         </div>
 
         <div className="panel-side">
           <div className="field">
-            <span>Stage</span>
-            <span className="choices" role="group" aria-label="Stage">
+            <span>{t('Stage')}</span>
+            <span className="choices" role="group" aria-label={t('Stage')}>
               {IDEA_STATUSES.map((status) => (
                 <button
                   key={status}
@@ -143,14 +144,14 @@ function IdeaPanel({ idea, pillars, platforms, linked, readOnly, onSave, onDelet
                   disabled={readOnly}
                   onClick={() => set({ status })}
                 >
-                  {status}
+                  {t(status)}
                 </button>
               ))}
             </span>
           </div>
           <div className="field">
-            <span>Pillar</span>
-            <span className="choices" role="group" aria-label="Pillar">
+            <span>{t('Pillar')}</span>
+            <span className="choices" role="group" aria-label={t('Pillar')}>
               {pillars.map((pillar) => (
                 <button
                   key={pillar.id}
@@ -170,18 +171,18 @@ function IdeaPanel({ idea, pillars, platforms, linked, readOnly, onSave, onDelet
 
           <div className="field">
             <span>
-              Goes on{' '}
+              {t('Goes on')}{' '}
               <span className="muted small">
-                {followsPillar ? '(from the pillar)' : ''}
+                {followsPillar ? t('(from the pillar)') : ''}
                 {!followsPillar && !readOnly && (
                   <button type="button" className="link" onClick={() => set({ platforms: undefined })}>
-                    use the pillar's
+                    {t("use the pillar's")}
                   </button>
                 )}
               </span>
             </span>
             <PlatformToggles
-              label="Platforms this idea goes on"
+              label={t('Platforms this idea goes on')}
               options={platforms}
               value={targets}
               onChange={(next) => !readOnly && set({ platforms: next })}
@@ -190,9 +191,9 @@ function IdeaPanel({ idea, pillars, platforms, linked, readOnly, onSave, onDelet
 
           {targets.length > 0 && (
             <div className="field">
-              <span>Already posted on</span>
+              <span>{t('Already posted on')}</span>
               <PlatformToggles
-                label="Platforms it is already posted on"
+                label={t('Platforms it is already posted on')}
                 options={targets}
                 value={draft.postedOn ?? []}
                 onChange={(next) => !readOnly && set({ postedOn: next.length ? next : undefined })}
@@ -201,7 +202,7 @@ function IdeaPanel({ idea, pillars, platforms, linked, readOnly, onSave, onDelet
           )}
 
           <label>
-            Planned for
+            {t('Planned for')}
             <input
               type="date"
               value={draft.plannedFor ?? ''}
@@ -211,7 +212,7 @@ function IdeaPanel({ idea, pillars, platforms, linked, readOnly, onSave, onDelet
           </label>
 
           <details className="fold" open={draft.trial ?? false}>
-            <summary>Test{draft.trial ? ' · on' : ''}</summary>
+            <summary>{draft.trial ? t('Test · on') : t('Test')}</summary>
           <label className="check">
             <input
               type="checkbox"
@@ -219,17 +220,17 @@ function IdeaPanel({ idea, pillars, platforms, linked, readOnly, onSave, onDelet
               disabled={readOnly}
               onChange={(e) => set({ trial: e.target.checked || undefined })}
             />
-            This is a test (trial reel)
+            {t('This is a test (trial reel)')}
           </label>
           {draft.trial && (
             <>
               <label>
-                What it tests
-                <input placeholder="e.g. question hook" {...text('variant')} />
+                {t('What it tests')}
+                <input placeholder={t('e.g. question hook')} {...text('variant')} />
               </label>
               <div className="field">
-                <span>Result</span>
-                <span className="choices" role="group" aria-label="Test result">
+                <span>{t('Result')}</span>
+                <span className="choices" role="group" aria-label={t('Test result')}>
                   {(
                     [
                       [undefined, 'Still running'],
@@ -245,14 +246,14 @@ function IdeaPanel({ idea, pillars, platforms, linked, readOnly, onSave, onDelet
                       disabled={readOnly}
                       onClick={() => set({ trialResult: value })}
                     >
-                      {label}
+                      {t(label)}
                     </button>
                   ))}
                 </span>
               </div>
               <label>
-                Verdict
-                <input placeholder="Why" {...text('verdict')} />
+                {t('Verdict')}
+                <input placeholder={t('Why')} {...text('verdict')} />
               </label>
             </>
           )}
@@ -260,19 +261,19 @@ function IdeaPanel({ idea, pillars, platforms, linked, readOnly, onSave, onDelet
           </details>
 
           <details className="fold" open={Boolean(draft.referenceUrl)}>
-            <summary>Reference{draft.referenceUrl ? ' · linked' : ''}</summary>
+            <summary>{draft.referenceUrl ? t('Reference · linked') : t('Reference')}</summary>
           <label>
-            Reference link
+            {t('Reference link')}
             <input type="url" placeholder="https://" {...text('referenceUrl')} />
           </label>
           {draft.referenceUrl && (
             <p className="panel-links">
               <a href={draft.referenceUrl} target="_blank" rel="noreferrer">
-                Open the reference ↗
+                {t('Open the reference ↗')}
               </a>
               {!readOnly && (
                 <AskClaude prompt={`Scan the reference video of my idea "${idea.title}" in the creator dashboard`}>
-                  Scan video in Claude
+                  {t('Scan video in Claude')}
                 </AskClaude>
               )}
             </p>
@@ -282,10 +283,10 @@ function IdeaPanel({ idea, pillars, platforms, linked, readOnly, onSave, onDelet
 
           {linked.length > 0 && (
             <div className="field">
-              <span>Published</span>
+              <span>{t('Published')}</span>
               {linked.map((post) => (
                 <a key={post.id} className="small" href={post.url} target="_blank" rel="noreferrer">
-                  {fmt(post.metrics.views)} views · {fmtDate(post.publishedAt)} ↗
+                  {t('{views} views · {date} ↗', { views: fmt(post.metrics.views), date: fmtDate(post.publishedAt) })}
                 </a>
               ))}
             </div>
@@ -295,7 +296,7 @@ function IdeaPanel({ idea, pillars, platforms, linked, readOnly, onSave, onDelet
         <footer className="panel-foot">
           {!readOnly && (
             <AskClaude prompt={`Draft the script for my idea "${idea.title}" in the creator dashboard`}>
-              Ask Claude to draft the script
+              {t('Ask Claude to draft the script')}
             </AskClaude>
           )}
           {!readOnly && idea.status !== 'inbox' && (
@@ -306,7 +307,7 @@ function IdeaPanel({ idea, pillars, platforms, linked, readOnly, onSave, onDelet
                 window.location.hash = '#focus';
               }}
             >
-              Work on it in Focus
+              {t('Work on it in Focus')}
             </button>
           )}
           <span className="spacer" />
@@ -315,19 +316,19 @@ function IdeaPanel({ idea, pillars, platforms, linked, readOnly, onSave, onDelet
               type="button"
               className="link"
               onClick={() => {
-                if (window.confirm(`Delete "${idea.title}"? This cannot be undone.`)) {
+                if (window.confirm(t('Delete "{title}"? This cannot be undone.', { title: idea.title }))) {
                   onDelete();
                   ref.current?.close();
                 }
               }}
             >
-              Delete
+              {t('Delete')}
             </button>
           )}
           <button type="button" onClick={() => ref.current?.close()}>
-            {readOnly ? 'Close' : 'Cancel'}
+            {readOnly ? t('Close') : t('Cancel')}
           </button>
-          {!readOnly && <button type="submit">Save</button>}
+          {!readOnly && <button type="submit">{t('Save')}</button>}
         </footer>
       </form>
     </dialog>
@@ -424,7 +425,7 @@ export function Pipeline() {
                 style={{ '--chip': pillar?.color ?? 'var(--muted)' } as React.CSSProperties}
                 onClick={() => setOpenId(idea.id)}
               >
-                <p className="brick-pillar">{pillar?.name ?? 'No pillar'}</p>
+                <p className="brick-pillar">{pillar?.name ?? t('No pillar')}</p>
                 <h3 className="clamp3">
                   <button type="button" className="title-btn" aria-haspopup="dialog">
                     {idea.title}
@@ -433,7 +434,7 @@ export function Pipeline() {
                 {idea.hook && <p className="hook clamp">“{idea.hook}”</p>}
                 {post && (
                   <p className="stats">
-                    <span>{fmt(post.metrics.views)} views</span>
+                    <span>{t('{views} views', { views: fmt(post.metrics.views) })}</span>
                     {ratio != null && (
                       <span className={ratio >= 1.5 ? 'up' : ratio < 0.5 ? 'down' : ''}>{ratio.toFixed(1)}x</span>
                     )}
@@ -441,20 +442,24 @@ export function Pipeline() {
                 )}
                 <p className="meta">
                   {idea.trial && (
-                    <span className="badge badge-trial">{idea.trialResult ? `Test: ${idea.trialResult}` : 'Test'}</span>
+                    <span className="badge badge-trial">{idea.trialResult === 'promoted'
+                        ? t('Test: promoted')
+                        : idea.trialResult === 'dropped'
+                          ? t('Test: dropped')
+                          : t('Test')}</span>
                   )}
-                  {idea.script && <span className="badge">Script</span>}
-                  {idea.referenceUrl && <span className="badge">Reference</span>}
+                  {idea.script && <span className="badge">{t('Script')}</span>}
+                  {idea.referenceUrl && <span className="badge">{t('Reference')}</span>}
                   {idea.plannedFor && idea.status !== 'posted' && (
-                    <span className="badge">Planned {fmtDate(idea.plannedFor)}</span>
+                    <span className="badge">{t('Planned {date}', { date: fmtDate(idea.plannedFor) })}</span>
                   )}
                 </p>
                 <footer className="brick-foot">
-                  <span className="steps" title={`Stage: ${STAGE_LABEL[idea.status]}`}>
+                  <span className="steps" title={t('Stage: {stage}', { stage: t(STAGE_LABEL[idea.status]) })}>
                     {STAGES.map((status, i) => (
                       <span key={status} className={i <= step ? 'is-on' : ''} />
                     ))}
-                    <span className="steps-label">{STAGE_LABEL[idea.status]}</span>
+                    <span className="steps-label">{t(STAGE_LABEL[idea.status])}</span>
                   </span>
                   <span className="card-platforms">
                     {targets.map((platform) => {
@@ -465,7 +470,11 @@ export function Pipeline() {
                           key={platform}
                           className={done ? 'is-done' : ''}
                           style={{ '--chip': info.color } as React.CSSProperties}
-                          title={`${info.label}${done ? ': posted' : ': not posted yet'}`}
+                          title={
+                            done
+                              ? t('{platform}: posted', { platform: info.label })
+                              : t('{platform}: not posted yet', { platform: info.label })
+                          }
                         >
                           <PlatformIcon platform={platform} />
                         </span>
@@ -477,14 +486,14 @@ export function Pipeline() {
                   <button
                     type="button"
                     className="brick-next"
-                    title={`Move to ${STAGE_LABEL[next]}`}
-                    aria-label={`Move to ${STAGE_LABEL[next]}`}
+                    title={t('Move to {stage}', { stage: t(STAGE_LABEL[next]) })}
+                    aria-label={t('Move to {stage}', { stage: t(STAGE_LABEL[next]) })}
                     onClick={(e) => {
                       e.stopPropagation();
                       update(idea.id, { status: next });
                     }}
                   >
-                    → {STAGE_LABEL[next]}
+                    → {t(STAGE_LABEL[next])}
                   </button>
                 )}
               </article>
@@ -495,8 +504,8 @@ export function Pipeline() {
     <>
       <div className="page-head">
         <div>
-          <h1>Idea board</h1>
-          <p className="muted small">Dump anything on top. Click a card to write its hook and script.</p>
+          <h1>{t('Idea board')}</h1>
+          <p className="muted small">{t('Dump anything on top. Click a card to write its hook and script.')}</p>
         </div>
       </div>
 
@@ -506,8 +515,8 @@ export function Pipeline() {
         {!readOnly && (
           <form className="dump-form" onSubmit={dump}>
             <textarea
-              aria-label="Dump a thought or paste a link"
-              placeholder="Dump a thought, a half idea, a whole paragraph, or paste a TikTok / Instagram / YouTube link…"
+              aria-label={t('Dump a thought or paste a link')}
+              placeholder={t('Dump a thought, a half idea, a whole paragraph, or paste a TikTok / Instagram / YouTube link…')}
               rows={3}
               value={capture}
               onChange={(e) => setCapture(e.target.value)}
@@ -516,9 +525,9 @@ export function Pipeline() {
               }}
             />
             <div className="dump-actions">
-              <span className="muted small">⌘ Enter to add</span>
+              <span className="muted small">{t('⌘ Enter to add')}</span>
               <button type="submit" disabled={!capture.trim()}>
-                Add to inbox
+                {t('Add to inbox')}
               </button>
             </div>
           </form>
@@ -527,8 +536,8 @@ export function Pipeline() {
         {inbox.length > 0 && (
           <div className="inbox">
             <div className="inbox-head">
-              <h2 className="section">Inbox · {inbox.length} unsorted</h2>
-              {!readOnly && <AskClaude prompt="Process my creator dashboard inbox">Sort with Claude</AskClaude>}
+              <h2 className="section">{t('Inbox · {count} unsorted', { count: inbox.length })}</h2>
+              {!readOnly && <AskClaude prompt="Process my creator dashboard inbox">{t('Sort with Claude')}</AskClaude>}
             </div>
             <div className="notes">
               {inbox.map((idea) => (
@@ -548,7 +557,7 @@ export function Pipeline() {
                   {!readOnly && (
                     <footer onClick={(e) => e.stopPropagation()}>
                       <button type="button" className="link" onClick={() => update(idea.id, { status: 'idea' })}>
-                        Keep as idea
+                        {t('Keep as idea')}
                       </button>
                     </footer>
                   )}
@@ -559,9 +568,9 @@ export function Pipeline() {
         )}
       </section>
 
-      <div className="pillar-buttons" role="group" aria-label="Filter by pillar">
+      <div className="pillar-buttons" role="group" aria-label={t('Filter by pillar')}>
         <button type="button" className="pill" aria-pressed={!pillarId} onClick={() => setPillarId('')}>
-          All pillars
+          {t('All pillars')}
         </button>
         {pillars.items.map((pillar) => (
           <button
@@ -582,11 +591,11 @@ export function Pipeline() {
           aria-pressed={testsOnly}
           onClick={() => setTestsOnly(!testsOnly)}
         >
-          Tests only
+          {t('Tests only')}
         </button>
       </div>
 
-      <div className="stage-track" role="group" aria-label="Filter by stage">
+      <div className="stage-track" role="group" aria-label={t('Filter by stage')}>
         {STAGES.map((status) => {
           const here = scoped.filter((idea) => idea.status === status);
           return (
@@ -601,7 +610,7 @@ export function Pipeline() {
             >
               <span className="track-head">
                 <span className="track-n">{here.length}</span>
-                <span className="track-label">{STAGE_LABEL[status]}</span>
+                <span className="track-label">{t(STAGE_LABEL[status])}</span>
               </span>
               <span className="track-clips" aria-hidden="true">
                 {here.map((idea) => (
@@ -623,18 +632,19 @@ export function Pipeline() {
       {wall.length === 0 ? (
         ideas.items.length === 0 ? (
           <Empty
-            title="Your board is empty"
+            title={t('Your board is empty')}
             action={
               ideas.mode === 'local' && (
-                <AskClaude prompt="Fill my idea board from my best posts">Suggest ideas</AskClaude>
+                <AskClaude prompt="Fill my idea board from my best posts">{t('Suggest ideas')}</AskClaude>
               )
             }
           >
-            Type a thought or paste a link in the box above and it lands in your inbox. Or let Claude draft
-            ideas for each pillar from the posts that worked best for you.
+            {t(
+              'Type a thought or paste a link in the box above and it lands in your inbox. Or let Claude draft ideas for each pillar from the posts that worked best for you.',
+            )}
           </Empty>
         ) : (
-          <Empty>Nothing here with these filters.</Empty>
+          <Empty>{t('Nothing here with these filters.')}</Empty>
         )
       ) : (
         WALL_GROUPS.map((group) => {
@@ -643,7 +653,7 @@ export function Pipeline() {
           return (
             <section key={group.label} className="wall-group">
               <h2 className="section">
-                {group.label} <span className="count">{cards.length}</span>
+                {t(group.label)} <span className="count">{cards.length}</span>
               </h2>
               <div className="wall">{cards.map(brick)}</div>
             </section>

@@ -4,6 +4,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useCollection } from './data/store';
 import type { ClaudeRequest } from './data/types';
+import { t } from './i18n';
 import { uid } from './lib';
 
 /** The one line the user pastes into Claude. The run-queue skill answers to it. */
@@ -150,7 +151,7 @@ function CopyLine() {
         });
       }}
     >
-      {copied ? 'Copied. Paste it in Claude' : 'Copy the line for Claude'}
+      {copied ? t('Copied. Paste it in Claude') : t('Copy the line for Claude')}
     </button>
   );
 }
@@ -163,11 +164,12 @@ export function AutoRunHint() {
   return (
     <p className="auto-hint">
       <span>
-        Claude Code is installed on this computer, so the Claude buttons can start it by themselves. No copying or
-        pasting.
+        {t(
+          'Claude Code is installed on this computer, so the Claude buttons can start it by themselves. No copying or pasting.',
+        )}
       </span>
       <button type="button" onClick={() => setAutoRun(true)}>
-        Turn on auto-run
+        {t('Turn on auto-run')}
       </button>
     </p>
   );
@@ -205,7 +207,7 @@ export function QueueButton() {
         {request.prompt}
         {request.needsChat && request.result && <span className="muted small queue-result">{request.result}</span>}
       </span>
-      <button type="button" className="queue-remove" aria-label={`Remove: ${request.prompt}`} onClick={() => queue.remove(request.id)}>
+      <button type="button" className="queue-remove" aria-label={t('Remove: {prompt}', { prompt: request.prompt })} onClick={() => queue.remove(request.id)}>
         ×
       </button>
     </li>
@@ -219,30 +221,36 @@ export function QueueButton() {
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        {auto.running ? 'Claude is working' : 'For Claude'}
-        <span className={auto.running ? 'queue-count is-running' : 'queue-count'} aria-label={`${count} waiting`}>
+        {auto.running ? t('Claude is working') : t('For Claude')}
+        <span className={auto.running ? 'queue-count is-running' : 'queue-count'} aria-label={t('{count} waiting', { count })}>
           {count}
         </span>
       </button>
 
       {open && (
-        <div className="queue-panel" role="dialog" aria-label="Requests for Claude">
+        <div className="queue-panel" role="dialog" aria-label={t('Requests for Claude')}>
           <div className="auto-row">
             <div className="grow">
-              <p className="auto-title">Auto-run</p>
+              <p className="auto-title">{t('Auto-run')}</p>
               <p className="muted small">
                 {!auto.available
-                  ? 'Needs Claude Code installed on this computer.'
+                  ? t('Needs Claude Code installed on this computer.')
                   : auto.enabled
-                    ? `Scripts, hooks, edits, formats${auto.vidiq ? ', sync, watchlist checks' : ''} and inbox sorting start by themselves. The rest still needs the pasted line.`
-                    : 'Let buttons start Claude in the background, with nothing to paste.'}
+                    ? auto.vidiq
+                      ? t(
+                          'Scripts, hooks, edits, formats, sync, watchlist checks and inbox sorting start by themselves. The rest still needs the pasted line.',
+                        )
+                      : t(
+                          'Scripts, hooks, edits, formats and inbox sorting start by themselves. The rest still needs the pasted line.',
+                        )
+                    : t('Let buttons start Claude in the background, with nothing to paste.')}
               </p>
             </div>
             <button
               type="button"
               role="switch"
               aria-checked={auto.enabled}
-              aria-label="Auto-run"
+              aria-label={t('Auto-run')}
               className="switch"
               disabled={!auto.available}
               onClick={() => queue.setAutoRun(!auto.enabled)}
@@ -253,32 +261,45 @@ export function QueueButton() {
           {auto.lastError && <p className="error small">{auto.lastError}</p>}
           {auto.lastRun && (
             <p className="muted small auto-usage">
-              Last run: {duration(auto.lastRun.seconds)}
-              {auto.lastRun.turns != null && ` · ${auto.lastRun.turns} steps`}
-              {auto.lastRun.inputTokens != null && ` · ${tokens(auto.lastRun.inputTokens)} tokens in, ${tokens(auto.lastRun.outputTokens)} out`}
-              {auto.lastRun.listPriceUsd != null && ` · about $${auto.lastRun.listPriceUsd.toFixed(2)} at list price`}
+              {t('Last run: {duration}', { duration: duration(auto.lastRun.seconds) })}
+              {auto.lastRun.turns != null && ` · ${t('{count} steps', { count: auto.lastRun.turns })}`}
+              {auto.lastRun.inputTokens != null &&
+                ` · ${t('{input} tokens in, {output} out', {
+                  input: tokens(auto.lastRun.inputTokens),
+                  output: tokens(auto.lastRun.outputTokens),
+                })}`}
+              {auto.lastRun.listPriceUsd != null &&
+                ` · ${t('about {price} at list price', { price: `$${auto.lastRun.listPriceUsd.toFixed(2)}` })}`}
               {auto.week && auto.week.runs > 1 && (
                 <>
                   <br />
-                  Last 7 days: {auto.week.runs} runs · {duration(auto.week.seconds)} · about ${auto.week.listPriceUsd.toFixed(2)} at list price
+                  {t('Last 7 days: {runs} runs · {duration} · about {price} at list price', {
+                    runs: auto.week.runs,
+                    duration: duration(auto.week.seconds),
+                    price: `$${auto.week.listPriceUsd.toFixed(2)}`,
+                  })}
                 </>
               )}
               <br />
-              List price is what it would cost per use. On a Claude subscription it counts against your plan's limits and is not charged.
+              {t(
+                "List price is what it would cost per use. On a Claude subscription it counts against your plan's limits and is not charged.",
+              )}
             </p>
           )}
 
           {working.length > 0 && (
             <>
-              <h2>{auto.running ? 'Claude is working on' : 'Starting'}</h2>
+              <h2>{auto.running ? t('Claude is working on') : t('Starting')}</h2>
               <ul>{working.map(row)}</ul>
             </>
           )}
 
-          <h2>{working.length > 0 ? 'Needs the pasted line' : 'Waiting for Claude'}</h2>
+          <h2>{working.length > 0 ? t('Needs the pasted line') : t('Waiting for Claude')}</h2>
           {forChat.length === 0 ? (
             <p className="muted small">
-              {working.length > 0 ? 'Nothing else is waiting.' : 'Nothing is waiting. Buttons such as Sync now or Suggest ideas add a request here.'}
+              {working.length > 0
+                ? t('Nothing else is waiting.')
+                : t('Nothing is waiting. Buttons such as Sync now or Suggest ideas add a request here.')}
             </p>
           ) : (
             <>
@@ -286,12 +307,13 @@ export function QueueButton() {
               <CopyLine />
               {retryable && auto.enabled && (
                 <button type="button" className="link small" onClick={queue.retryAuto}>
-                  Try auto-run again
+                  {t('Try auto-run again')}
                 </button>
               )}
               <p className="muted small">
-                Paste it into Claude with this folder open. Claude works through the list in order and ticks
-                each request off here.
+                {t(
+                  'Paste it into Claude with this folder open. Claude works through the list in order and ticks each request off here.',
+                )}
               </p>
             </>
           )}
@@ -299,9 +321,9 @@ export function QueueButton() {
           {queue.finished.length > 0 && (
             <>
               <div className="queue-done-head">
-                <h3>Finished</h3>
+                <h3>{t('Finished')}</h3>
                 <button type="button" className="link" onClick={queue.clearFinished}>
-                  Clear
+                  {t('Clear')}
                 </button>
               </div>
               <ul className="queue-done">

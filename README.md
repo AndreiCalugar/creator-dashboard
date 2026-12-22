@@ -147,6 +147,17 @@ The app is Vite + React + TypeScript. `vite.config.ts` adds a small local API th
 writes the files in `data/`, and `src/data/store.ts` is the only code that calls it. The
 record shapes are in `src/data/types.ts`. The Claude skills are in `.claude/skills/`.
 
+## Language and tour
+
+The top bar has an **EN / RO** switch and a **Tour** button. The interface is in English by
+default; Romanian is a dictionary in `src/i18n/ro/`, keyed by the English text, so a string
+without a translation simply shows in English. To add a language, copy that folder and
+register it in `src/i18n/index.ts`. Your own data (titles, scripts, pillars) is never
+translated, and the lines that buttons send to Claude stay in English.
+
+The tour opens by itself the first time the dashboard is opened and walks the top bar, one
+stop per page. It can be skipped, and replayed from the Tour button.
+
 ## Scanning a video
 
 On Inspire you can paste any video link, or press **Scan video** on a find, and Claude writes

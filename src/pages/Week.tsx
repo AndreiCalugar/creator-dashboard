@@ -3,6 +3,7 @@ import { AskClaude, Avatar, Empty, PillarChip, SourceBadge, Sparkline } from '..
 import { PlatformIcon } from '../PlatformIcon';
 import { useCollection } from '../data/store';
 import type { Account, Idea, Pillar, Post } from '../data/types';
+import { t } from '../i18n';
 import { postedOf, targetsOf } from './Pipeline';
 import { daysAgo, fmt, fmtDate, medianViewsByAccount, weekStart } from '../lib';
 import { platformInfo } from '../platforms';
@@ -23,8 +24,8 @@ function Verdict({ post, medians, where }: { post: Post; medians: Medians; where
   if (daysAgo(post.publishedAt) < 1) {
     return (
       <p className="verdict">
-        <span className="verdict-n muted">New</span>
-        <span className="muted small">posted less than a day ago</span>
+        <span className="verdict-n muted">{t('New')}</span>
+        <span className="muted small">{t('posted less than a day ago')}</span>
       </p>
     );
   }
@@ -33,7 +34,7 @@ function Verdict({ post, medians, where }: { post: Post; medians: Medians; where
   return (
     <p className="verdict">
       <span className={`verdict-n ${tone}`}>{ratio.toFixed(1)}x</span>
-      <span className="muted small">your median{where ? ` on ${where}` : ''}</span>
+      <span className="muted small">{where ? t('your median on {where}', { where }) : t('your median')}</span>
     </p>
   );
 }
@@ -50,7 +51,7 @@ function Thumb({ post, fallback, pillar }: { post: Post; fallback?: string; pill
       )}
       <div className="thumb-tags">
         <PillarChip pillar={pillar} />
-        {post.trial && <span className="badge badge-trial">Trial</span>}
+        {post.trial && <span className="badge badge-trial">{t('Trial')}</span>}
       </div>
     </div>
   );
@@ -101,7 +102,7 @@ export function PostDetails({ group, startId, accounts, pillar, thumbnail, media
     <dialog
       ref={ref}
       className="details"
-      aria-label="Post details"
+      aria-label={t('Post details')}
       onClose={onClose}
       onClick={(event) => event.target === ref.current && ref.current?.close()}
     >
@@ -110,11 +111,12 @@ export function PostDetails({ group, startId, accounts, pillar, thumbnail, media
         <div className="details-main">
           <div className="details-head">
             <p className="muted small">
-              {focusLabel}
-              {focus.trial ? ' trial reel' : ''} · posted {fmtDate(focus.publishedAt)}
+              {focus.trial
+                ? t('{platform} trial reel · posted {date}', { platform: focusLabel, date: fmtDate(focus.publishedAt) })
+                : t('{platform} · posted {date}', { platform: focusLabel, date: fmtDate(focus.publishedAt) })}
             </p>
             <button type="button" className="link" onClick={() => ref.current?.close()}>
-              Close
+              {t('Close')}
             </button>
           </div>
           <h2 className="details-title">{focus.title}</h2>
@@ -133,25 +135,29 @@ export function PostDetails({ group, startId, accounts, pillar, thumbnail, media
             ).map(([label, value]) => (
               <div key={label} className="metric">
                 <p className="metric-n">{value}</p>
-                <p className="muted small">{label}</p>
+                <p className="muted small">{t(label)}</p>
               </div>
             ))}
           </div>
 
-          <h3 className="details-sub">Views over time</h3>
+          <h3 className="details-sub">{t('Views over time')}</h3>
           {history.length >= 2 ? (
             <>
               <Sparkline values={history.map((h) => h.views ?? 0)} />
               <p className="muted small">
-                {fmt(history[0].views)} on {fmtDate(history[0].date)} → {fmt(history[history.length - 1].views)} on{' '}
-                {fmtDate(history[history.length - 1].date)}
+                {t('{from} on {fromDate} → {to} on {toDate}', {
+                  from: fmt(history[0].views),
+                  fromDate: fmtDate(history[0].date),
+                  to: fmt(history[history.length - 1].views),
+                  toDate: fmtDate(history[history.length - 1].date),
+                })}
               </p>
             </>
           ) : (
-            <p className="muted small">The growth line appears after the second daily sync.</p>
+            <p className="muted small">{t('The growth line appears after the second daily sync.')}</p>
           )}
 
-          <h3 className="details-sub">{group.length > 1 ? 'Where it went out' : 'Open it'}</h3>
+          <h3 className="details-sub">{group.length > 1 ? t('Where it went out') : t('Open it')}</h3>
           <ul className="outlets">
             {group.map((post) => {
               const account = accountOf(post);
@@ -171,16 +177,16 @@ export function PostDetails({ group, startId, accounts, pillar, thumbnail, media
                     </span>
                     <span className="outlet-name">
                       {info.label}
-                      {post.trial && <span className="muted"> trial</span>}
+                      {post.trial && <span className="muted"> {t('trial')}</span>}
                     </span>
-                    <span className="outlet-n">{fmt(post.metrics.views)} views</span>
+                    <span className="outlet-n">{t('{count} views', { count: fmt(post.metrics.views) })}</span>
                     <span className={`outlet-n ${ratio != null && ratio >= 1.5 ? 'up' : 'muted'}`}>
                       {ratio == null ? '—' : `${ratio.toFixed(1)}x`}
                     </span>
                   </button>
                   {post.url && (
                     <a className="outlet-open" href={post.url} target="_blank" rel="noreferrer">
-                      Open on {info.label} ↗
+                      {t('Open on {platform} ↗', { platform: info.label })}
                     </a>
                   )}
                 </li>
@@ -189,8 +195,11 @@ export function PostDetails({ group, startId, accounts, pillar, thumbnail, media
           </ul>
 
           <p className="muted small details-foot">
-            <SourceBadge source={focus.source} /> Last synced {fmtDate(focus.syncedAt)}. Watch time, skip rate and
-            audience details stay in {focusLabel}'s own insights.
+            <SourceBadge source={focus.source} />{' '}
+            {t("Last synced {date}. Watch time, skip rate and audience details stay in {platform}'s own insights.", {
+              date: fmtDate(focus.syncedAt),
+              platform: focusLabel,
+            })}
           </p>
         </div>
       </div>
@@ -260,26 +269,26 @@ export function Week() {
     <>
       <div className="page-head">
         <div className="week-nav">
-          <button type="button" aria-label="Previous week" onClick={() => setOffset(offset - 1)}>
+          <button type="button" aria-label={t('Previous week')} onClick={() => setOffset(offset - 1)}>
             ‹
           </button>
-          <h1>{offset === 0 ? 'This week' : offset === -1 ? 'Last week' : 'Week of'}</h1>
+          <h1>{offset === 0 ? t('This week') : offset === -1 ? t('Last week') : t('Week of')}</h1>
           <span className="muted">{range}</span>
-          <button type="button" aria-label="Next week" disabled={offset >= 0} onClick={() => setOffset(offset + 1)}>
+          <button type="button" aria-label={t('Next week')} disabled={offset >= 0} onClick={() => setOffset(offset + 1)}>
             ›
           </button>
           {offset !== 0 && (
             <button type="button" className="link" onClick={() => setOffset(0)}>
-              Back to this week
+              {t('Back to this week')}
             </button>
           )}
         </div>
-        <div className="segmented" role="group" aria-label="Group posts">
+        <div className="segmented" role="group" aria-label={t('Group posts')}>
           <button type="button" aria-pressed={mode === 'video'} onClick={() => setMode('video')}>
-            By video
+            {t('By video')}
           </button>
           <button type="button" aria-pressed={mode === 'platform'} onClick={() => setMode('platform')}>
-            By platform
+            {t('By platform')}
           </button>
         </div>
       </div>
@@ -314,7 +323,7 @@ export function Week() {
           return (
             <div key={name} className={`day${dayStart === today ? ' is-today' : ''}${dayStart > today ? ' is-future' : ''}`}>
               <p className="day-name">
-                {name} <span className="muted">{new Date(dayStart).getDate()}</span>
+                {t(name)} <span className="muted">{new Date(dayStart).getDate()}</span>
               </p>
               <div className="day-icons">
                 {dayPosts.map((post) => {
@@ -324,7 +333,14 @@ export function Week() {
                   seen.add(key);
                   const count = parts.get(key) ?? 1;
                   const info = platformInfo(account.platform);
-                  const label = `${info.label}${post.trial ? ' trial reel' : ''}${count > 1 ? `, ${count} posts` : ''}: ${post.title}`;
+                  const labelVars = { platform: info.label, count, title: post.title };
+                  const label = post.trial
+                    ? count > 1
+                      ? t('{platform} trial reel, {count} posts: {title}', labelVars)
+                      : t('{platform} trial reel: {title}', labelVars)
+                    : count > 1
+                      ? t('{platform}, {count} posts: {title}', labelVars)
+                      : t('{platform}: {title}', labelVars);
                   return (
                     <button
                       key={post.id}
@@ -342,7 +358,10 @@ export function Week() {
                 })}
                 {planned.map(({ idea, platform }) => {
                   const info = platformInfo(platform);
-                  const label = `Planned${platform === 'other' ? '' : ` for ${info.label}`}: ${idea.title}`;
+                  const label =
+                    platform === 'other'
+                      ? t('Planned: {title}', { title: idea.title })
+                      : t('Planned for {platform}: {title}', { platform: info.label, title: idea.title });
                   return (
                     <a
                       key={`${idea.id}:${platform}`}
@@ -363,11 +382,17 @@ export function Week() {
       </div>
 
       <p className="muted week-sum">
-        {videos.length} {videos.length === 1 ? 'video' : 'videos'} · {weekPosts.length} posts across{' '}
-        {new Set(weekPosts.map((post) => post.accountId)).size} platforms · {fmt(totalViews)} views so far
+        {[
+          videos.length === 1 ? t('1 video') : t('{count} videos', { count: videos.length }),
+          t('{posts} posts across {platforms} platforms', {
+            posts: weekPosts.length,
+            platforms: new Set(weekPosts.map((post) => post.accountId)).size,
+          }),
+          t('{views} views so far', { views: fmt(totalViews) }),
+        ].join(' · ')}
         <span className="legend">
-          {weekPosts.some((post) => post.trial) && 'Dashed ring = trial reel'}
-          {ideas.items.some((idea) => idea.plannedFor && idea.status !== 'posted') && ' · Faded = planned'}
+          {weekPosts.some((post) => post.trial) && t('Dashed ring = trial reel')}
+          {ideas.items.some((idea) => idea.plannedFor && idea.status !== 'posted') && ` · ${t('Faded = planned')}`}
         </span>
       </p>
 
@@ -375,21 +400,22 @@ export function Week() {
         videos.length === 0 &&
         (posts.items.length === 0 ? (
           <Empty
-            title="No posts yet"
+            title={t('No posts yet')}
             action={
               accounts.items.length > 0 ? (
-                <AskClaude prompt="Sync my creator dashboard">Sync now</AskClaude>
+                <AskClaude prompt="Sync my creator dashboard">{t('Sync now')}</AskClaude>
               ) : (
-                <a href="#overview">Connect an account first</a>
+                <a href="#overview">{t('Connect an account first')}</a>
               )
             }
           >
-            Each week shows what you posted, where it went out and how it did against your usual views. It
-            fills in after the first sync.
+            {t(
+              'Each week shows what you posted, where it went out and how it did against your usual views. It fills in after the first sync.',
+            )}
           </Empty>
         ) : (
-          <Empty title="Nothing was posted in this week" action={<a href="#ideas">Open the idea board</a>}>
-            Give an idea a planned day and it shows up here as a faded icon until it is posted.
+          <Empty title={t('Nothing was posted in this week')} action={<a href="#ideas">{t('Open the idea board')}</a>}>
+            {t('Give an idea a planned day and it shows up here as a faded icon until it is posted.')}
           </Empty>
         ))}
 
@@ -417,7 +443,7 @@ export function Week() {
                                 <PlatformIcon platform={accountOf(post)?.platform ?? 'other'} />
                               </span>
                               {labelOf(post)}
-                              {post.trial && <span className="muted"> trial</span>}
+                              {post.trial && <span className="muted"> {t('trial')}</span>}
                             </td>
                             <td className="num">{fmt(post.metrics.views)}</td>
                             <td className={`num ${ratio != null && ratio >= 1.5 ? 'up' : 'muted'}`}>
@@ -447,6 +473,11 @@ export function Week() {
             { label: noun, items: regular },
             { label: 'Trial reels', items: trialsHere },
           ].filter((branch) => branch.items.length > 0);
+          const countOf = (label: string, count: number) => {
+            if (label === 'Reels') return count === 1 ? t('1 reel') : t('{count} reels', { count });
+            if (label === 'Posts') return count === 1 ? t('1 post') : t('{count} posts', { count });
+            return count === 1 ? t('1 trial reel') : t('{count} trial reels', { count });
+          };
           return (
             <section key={account.id} className="lane">
               <header className="who">
@@ -454,19 +485,14 @@ export function Week() {
                 <div>
                   <p className="platform">{info.label}</p>
                   <p className="muted small">
-                    {branches
-                      .map((branch) => {
-                        const label = branch.label.toLowerCase();
-                        return `${branch.items.length} ${branch.items.length === 1 ? label.replace(/s$/, '') : label}`;
-                      })
-                      .join(' · ')}
+                    {branches.map((branch) => countOf(branch.label, branch.items.length)).join(' · ')}
                   </p>
                 </div>
               </header>
               {branches.map((branch) => (
                 <div key={branch.label} className="branch">
                   <h2>
-                    {branch.label} <span className="count">{branch.items.length}</span>
+                    {t(branch.label)} <span className="count">{branch.items.length}</span>
                   </h2>
                   <div className="cards">
                     {branch.items.map((post) => (
@@ -478,11 +504,11 @@ export function Week() {
                           <Verdict post={post} medians={medians} />
                           <Sparkline values={(post.history ?? []).map((h) => h.views ?? 0)} />
                           <p className="stats">
-                            <span>{fmt(post.metrics.views)} views</span>
-                            <span>{fmt(post.metrics.likes)} likes</span>
-                            <span>{fmt(post.metrics.comments)} comments</span>
-                            <span>{fmt(post.metrics.shares)} shares</span>
-                            {post.metrics.saves != null && <span>{fmt(post.metrics.saves)} saves</span>}
+                            <span>{t('{count} views', { count: fmt(post.metrics.views) })}</span>
+                            <span>{t('{count} likes', { count: fmt(post.metrics.likes) })}</span>
+                            <span>{t('{count} comments', { count: fmt(post.metrics.comments) })}</span>
+                            <span>{t('{count} shares', { count: fmt(post.metrics.shares) })}</span>
+                            {post.metrics.saves != null && <span>{t('{count} saves', { count: fmt(post.metrics.saves) })}</span>}
                           </p>
                         </div>
                       </article>

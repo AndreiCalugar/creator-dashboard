@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AskClaude, Empty } from '../components';
 import { useCollection } from '../data/store';
 import type { Account, Idea, Pillar, Platform, Post } from '../data/types';
+import { t } from '../i18n';
 import { PlatformIcon } from '../PlatformIcon';
 import { platformInfo } from '../platforms';
 import { daysAgo, median, medianViewsByAccount, uid } from '../lib';
@@ -69,7 +70,7 @@ export function Pillars() {
   return (
     <>
       <div className="page-head">
-        <h1>Content pillars</h1>
+        <h1>{t('Content pillars')}</h1>
       </div>
 
       {error && <p className="error">{error}</p>}
@@ -77,13 +78,13 @@ export function Pillars() {
       {!readOnly && (
         <form className="add" onSubmit={addPillar}>
           <input
-            aria-label="New pillar"
-            placeholder="New pillar"
+            aria-label={t('New pillar')}
+            placeholder={t('New pillar')}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
           <label className="inline">
-            Posts per week
+            {t('Posts per week')}
             <input
               type="number"
               min={0}
@@ -92,21 +93,22 @@ export function Pillars() {
               onChange={(e) => setTarget(Number(e.target.value))}
             />
           </label>
-          <button type="submit">Add pillar</button>
+          <button type="submit">{t('Add pillar')}</button>
         </form>
       )}
 
       {!pillars.loading && pillars.items.length === 0 && (
         <Empty
-          title="No pillars yet"
+          title={t('No pillars yet')}
           action={
             pillars.mode === 'local' && (
-              <AskClaude prompt="Suggest content pillars for my creator dashboard">Suggest pillars</AskClaude>
+              <AskClaude prompt="Suggest content pillars for my creator dashboard">{t('Suggest pillars')}</AskClaude>
             )
           }
         >
-          Pillars are the three to five topics you keep coming back to. Every idea and post belongs to one, and
-          each has a weekly target. Add one above, or let Claude propose them from your recent posts.
+          {t(
+            'Pillars are the three to five topics you keep coming back to. Every idea and post belongs to one, and each has a weekly target. Add one above, or let Claude propose them from your recent posts.',
+          )}
         </Empty>
       )}
 
@@ -136,25 +138,25 @@ export function Pillars() {
               </header>
               <dl className="pillar-stats">
                 <div>
-                  <dt>Posted, last 7 days</dt>
+                  <dt>{t('Posted, last 7 days')}</dt>
                   <dd className={lastWeek >= pillar.targetPerWeek ? 'up' : ''}>
                     {lastWeek} / {pillar.targetPerWeek}
                   </dd>
                 </div>
                 <div>
-                  <dt>Ideas waiting</dt>
+                  <dt>{t('Ideas waiting')}</dt>
                   <dd>{backlog.length}</dd>
                 </div>
                 <div>
-                  <dt>Typical post</dt>
+                  <dt>{t('Typical post')}</dt>
                   <dd className={typical != null && typical >= 1.5 ? 'up' : ''}>
                     {typical == null ? '—' : `${typical.toFixed(1)}x`}
                   </dd>
                 </div>
               </dl>
               <div className="pillar-platforms">
-                <span className="muted small">Goes on</span>
-                <span className="platform-filter" role="group" aria-label={`Platforms for ${pillar.name}`}>
+                <span className="muted small">{t('Goes on')}</span>
+                <span className="platform-filter" role="group" aria-label={t('Platforms for {pillar}', { pillar: pillar.name })}>
                   {connected.map((platform) => {
                     const info = platformInfo(platform);
                     return (
@@ -179,7 +181,7 @@ export function Pillars() {
                 {shownIdeas.map((idea) => (
                   <li key={idea.id}>
                     <span>{idea.title}</span>
-                    {idea.status !== 'idea' && <span className="badge">{idea.status}</span>}
+                    {idea.status !== 'idea' && <span className="badge">{t(idea.status)}</span>}
                   </li>
                 ))}
               </ul>
@@ -189,18 +191,22 @@ export function Pillars() {
                   className="link small"
                   onClick={() => setOpen({ ...open, [pillar.id]: !open[pillar.id] })}
                 >
-                  {open[pillar.id] ? 'Show less' : backlog.length > 4 ? `Show all ${backlog.length} ideas` : 'Show more'}
+                  {open[pillar.id]
+                    ? t('Show less')
+                    : backlog.length > 4
+                      ? t('Show all {count} ideas', { count: backlog.length })
+                      : t('Show more')}
                 </button>
               )}
               {!readOnly && (
                 <form className="add add-small" onSubmit={(e) => addIdea(e, pillar.id)}>
                   <input
-                    aria-label={`New idea for ${pillar.name}`}
-                    placeholder="Add an idea"
+                    aria-label={t('New idea for {pillar}', { pillar: pillar.name })}
+                    placeholder={t('Add an idea')}
                     value={drafts[pillar.id] ?? ''}
                     onChange={(e) => setDrafts({ ...drafts, [pillar.id]: e.target.value })}
                   />
-                  <button type="submit">Add</button>
+                  <button type="submit">{t('Add')}</button>
                 </form>
               )}
             </section>

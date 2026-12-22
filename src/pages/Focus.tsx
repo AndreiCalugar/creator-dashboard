@@ -5,6 +5,7 @@ import { AskClaude, Empty, PillarChip } from '../components';
 import { useCollection } from '../data/store';
 import type { Account, ContentKind, Format, Idea, IdeaStatus, Pillar, Platform, Post } from '../data/types';
 import { fileUrl, fmtSize, useFiles, type FileKind, type ProjectFile } from '../files';
+import { t } from '../i18n';
 import { daysAgo, uid } from '../lib';
 import { PlatformIcon } from '../PlatformIcon';
 import { PLATFORMS, platformInfo } from '../platforms';
@@ -142,11 +143,11 @@ function DropZone(props: {
     setError('');
     const queue = multiple ? [...list] : [list[0]];
     for (const [index, file] of queue.entries()) {
-      const label = queue.length > 1 ? `${index + 1} of ${queue.length}: ${file.name}` : file.name;
+      const label = queue.length > 1 ? t('{index} of {total}: {name}', { index: index + 1, total: queue.length, name: file.name }) : file.name;
       try {
         await upload(kind, file, (share) => setBusy(`${label} · ${Math.round(share * 100)}%`));
       } catch (e) {
-        setError(`${file.name} did not upload: ${e instanceof Error ? e.message : String(e)}`);
+        setError(t('{name} did not upload: {error}', { name: file.name, error: e instanceof Error ? e.message : String(e) }));
         break;
       }
     }
@@ -170,8 +171,8 @@ function DropZone(props: {
           void send(event.dataTransfer.files);
         }}
       >
-        <span className="drop-title">{busy ? `Saving ${busy}` : hint}</span>
-        <span className="muted small">{busy ? 'Keep this page open until it finishes.' : 'or click to choose'}</span>
+        <span className="drop-title">{busy ? t('Saving {file}', { file: busy }) : hint}</span>
+        <span className="muted small">{busy ? t('Keep this page open until it finishes.') : t('or click to choose')}</span>
       </button>
       <input
         ref={input}
@@ -194,7 +195,7 @@ function DropZone(props: {
               <button
                 type="button"
                 className="queue-remove"
-                aria-label={`Remove ${file.name}`}
+                aria-label={t('Remove {name}', { name: file.name })}
                 onClick={() => void remove(kind, file.name)}
               >
                 ×
@@ -238,6 +239,7 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
   const latest = cuts[0];
   const [typing, setTyping] = useState<string | null>(null);
   const words = (typing ?? idea.script ?? '').trim().split(/\s+/).filter(Boolean).length;
+  const seconds = Math.max(1, Math.round(words / 2.5));
   const ask = (verb: string) => `${verb} my idea "${idea.title}" (card ${idea.id}) in the creator dashboard`;
   const raise = (to: IdeaStatus) => (STAGE_RANK[idea.status] < STAGE_RANK[to] ? { status: to } : {});
 
@@ -268,7 +270,7 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
 
   const beats = format && (
     <aside className="beats">
-      <p className="label">Format · {format.name}</p>
+      <p className="label">{t('Format')} · {format.name}</p>
       <p className="beats-hook">{format.hook}</p>
       <ol>
         {format.structure.map((beat) => (
@@ -281,7 +283,7 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
   return (
     <>
       <AutoRunHint />
-      <ol className="focus-steps" aria-label="Steps">
+      <ol className="focus-steps" aria-label={t('Steps')}>
         {steps.map((id, position) => (
           <li key={id}>
             <button
@@ -293,7 +295,7 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
               <span className="focus-step-mark" aria-hidden="true">
                 {done[id] && id !== step ? '✓' : position + 1}
               </span>
-              {STEP_LABEL[id]}
+              {t(STEP_LABEL[id])}
             </button>
           </li>
         ))}
@@ -305,15 +307,15 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
             <PlatformIcon platform={main} />
           </span>
         )}
-        {idea.kind ? KIND_LABEL[idea.kind] : 'Piece'}
+        {idea.kind ? t(KIND_LABEL[idea.kind]) : t('Piece')}
         <PillarChip pillar={pillar} />
       </p>
 
       {step === 'hook' && (
         <div className="focus-setup">
           <div>
-            <span className="label">Goes first on</span>
-            <span className="choices" role="group" aria-label="Platform">
+            <span className="label">{t('Goes first on')}</span>
+            <span className="choices" role="group" aria-label={t('Platform')}>
               {connected.map((id) => (
                 <button
                   key={id}
@@ -332,11 +334,11 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
           </div>
           {main && (KINDS[main] ?? []).length > 1 && (
             <div>
-              <span className="label">Kind</span>
-              <span className="choices" role="group" aria-label="Kind of piece">
+              <span className="label">{t('Kind')}</span>
+              <span className="choices" role="group" aria-label={t('Kind of piece')}>
                 {(KINDS[main] ?? []).map((kind) => (
                   <button key={kind} type="button" className="choice" aria-pressed={idea.kind === kind} onClick={() => update({ mainPlatform: main, kind })}>
-                    {KIND_LABEL[kind]}
+                    {t(KIND_LABEL[kind])}
                   </button>
                 ))}
               </span>
@@ -344,8 +346,8 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
           )}
           {pillars.length > 0 && (
             <div>
-              <span className="label">Pillar</span>
-              <span className="choices" role="group" aria-label="Pillar">
+              <span className="label">{t('Pillar')}</span>
+              <span className="choices" role="group" aria-label={t('Pillar')}>
                 {pillars.map((item) => (
                   <button
                     key={item.id}
@@ -365,19 +367,19 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
 
       {step === 'hook' && (
         <section className="focus-step">
-          <h1>What is it, in one line?</h1>
-          <p className="muted">The title is for you. The hook is the first thing the viewer hears or reads.</p>
-          <Field label="Title" placeholder="Working title" className="focus-title" value={idea.title} onSave={(title) => update({ title: title.trim() || idea.title })} />
+          <h1>{t('What is it, in one line?')}</h1>
+          <p className="muted">{t('The title is for you. The hook is the first thing the viewer hears or reads.')}</p>
+          <Field label={t('Title')} placeholder={t('Working title')} className="focus-title" value={idea.title} onSave={(title) => update({ title: title.trim() || idea.title })} />
           <Field
-            label="Hook"
-            placeholder={format?.hook ?? 'The opening line'}
+            label={t('Hook')}
+            placeholder={format?.hook ?? t('The opening line')}
             className="focus-hook"
             value={idea.hook ?? ''}
             onSave={(hook) => update({ hook: hook.trim() || undefined })}
           />
           {(idea.hookOptions?.length ?? 0) > 0 && (
             <div className="hook-options">
-              <p className="label">Suggested by Claude · click to use</p>
+              <p className="label">{t('Suggested by Claude · click to use')}</p>
               {idea.hookOptions!.map((option) => (
                 <button key={option} type="button" aria-pressed={idea.hook === option} onClick={() => update({ hook: option })}>
                   {option}
@@ -386,7 +388,7 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
             </div>
           )}
           <div className="focus-ask">
-            <AskClaude prompt={ask('Suggest hooks for')}>Suggest hooks with Claude</AskClaude>
+            <AskClaude prompt={ask('Suggest hooks for')}>{t('Suggest hooks with Claude')}</AskClaude>
           </div>
           {beats}
         </section>
@@ -394,16 +396,16 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
 
       {step === 'script' && (
         <section className="focus-step">
-          <h1>{steps.includes('record') ? 'Write what you will say' : 'Write it'}</h1>
+          <h1>{steps.includes('record') ? t('Write what you will say') : t('Write it')}</h1>
           <p className="muted">
-            {idea.hook ? `Opens with: “${idea.hook}”` : 'No hook yet. You can go back and set one.'}
+            {idea.hook ? t('Opens with: “{hook}”', { hook: idea.hook }) : t('No hook yet. You can go back and set one.')}
           </p>
           <div className={beats ? 'focus-split' : undefined}>
             <div>
               <Field
                 multiline
-                label="Script"
-                placeholder="Write it the way you would say it out loud."
+                label={t('Script')}
+                placeholder={t('Write it the way you would say it out loud.')}
                 className="focus-script"
                 value={idea.script ?? ''}
                 onDraft={setTyping}
@@ -413,15 +415,15 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
                 }}
               />
               <p className="muted small">
-                {words} {words === 1 ? 'word' : 'words'}
-                {steps.includes('record') && words > 0 && ` · about ${Math.max(1, Math.round(words / 2.5))} seconds spoken`}
+                {words === 1 ? t('1 word') : t('{count} words', { count: words })}
+                {steps.includes('record') && words > 0 && ` · ${seconds === 1 ? t('about 1 second spoken') : t('about {seconds} seconds spoken', { seconds })}`}
               </p>
             </div>
             {beats}
           </div>
           <div className="focus-ask">
             <AskClaude prompt={ask(done.script ? 'Tighten the script of' : 'Draft the script for')}>
-              {done.script ? 'Tighten it with Claude' : 'Draft it with Claude'}
+              {done.script ? t('Tighten it with Claude') : t('Draft it with Claude')}
             </AskClaude>
           </div>
         </section>
@@ -429,28 +431,26 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
 
       {step === 'record' && (
         <section className="focus-step">
-          <h1>Record the voiceover</h1>
-          <p className="muted">Read the script into your mic or phone, then drop the audio file here. One clean take is enough.</p>
+          <h1>{t('Record the voiceover')}</h1>
+          <p className="muted">{t('Read the script into your mic or phone, then drop the audio file here. One clean take is enough.')}</p>
           <p className="muted small">
-            Talking to the camera, or have a rough cut already? Skip this step and drop the video under Footage. Claude
-            then cuts on the sound of the footage itself.
+            {t('Talking to the camera, or have a rough cut already? Skip this step and drop the video under Footage. Claude then cuts on the sound of the footage itself.')}
           </p>
-          {idea.script ? <p className="prompter">{idea.script}</p> : <p className="empty">No script yet. Go back one step to write it.</p>}
-          <DropZone kind="voiceover" accept="audio/*,video/*,.m4a,.wav,.mp3,.mov" hint="Drop the voiceover here" files={files} upload={upload} remove={remove} />
+          {idea.script ? <p className="prompter">{idea.script}</p> : <p className="empty">{t('No script yet. Go back one step to write it.')}</p>}
+          <DropZone kind="voiceover" accept="audio/*,video/*,.m4a,.wav,.mp3,.mov" hint={t('Drop the voiceover here')} files={files} upload={upload} remove={remove} />
         </section>
       )}
 
       {step === 'footage' && (
         <section className="focus-step">
-          <h1>Drop the footage</h1>
+          <h1>{t('Drop the footage')}</h1>
           <p className="muted">
-            Every clip that could go in this piece, straight from the phone or camera. Nothing is changed: the
-            originals stay as they are and Claude works on copies.
+            {t('Every clip that could go in this piece, straight from the phone or camera. Nothing is changed: the originals stay as they are and Claude works on copies.')}
           </p>
-          <DropZone kind="footage" accept="video/*,image/*,.mov,.mp4" multiple hint="Drop your clips here" files={files} upload={upload} remove={remove} />
+          <DropZone kind="footage" accept="video/*,image/*,.mov,.mp4" multiple hint={t('Drop your clips here')} files={files} upload={upload} remove={remove} />
           {folder && (
             <p className="muted small">
-              Big shoot? You can also copy files straight into <code>{folder}/footage</code>.
+              {t('Big shoot? You can also copy files straight into')} <code>{folder}/footage</code>.
             </p>
           )}
         </section>
@@ -458,22 +458,26 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
 
       {step === 'edit' && (
         <section className="focus-step">
-          <h1>{latest ? 'Watch the cut' : 'Let Claude edit it'}</h1>
+          <h1>{latest ? t('Watch the cut') : t('Let Claude edit it')}</h1>
           {!latest && (
             <>
               <p className="muted">
                 {done.record
-                  ? `Claude reads the script, listens to the voiceover, looks through ${footage.length} ${footage.length === 1 ? 'clip' : 'clips'} and puts a first cut together.`
-                  : `No voiceover, so Claude cuts on the sound of your footage: it looks through ${footage.length} ${footage.length === 1 ? 'clip' : 'clips'}, keeps what matches the script and trims the rest.`}{' '}
-                The cut shows up here when it is rendered.
+                  ? footage.length === 1
+                    ? t('Claude reads the script, listens to the voiceover, looks through 1 clip and puts a first cut together.')
+                    : t('Claude reads the script, listens to the voiceover, looks through {count} clips and puts a first cut together.', { count: footage.length })
+                  : footage.length === 1
+                    ? t('No voiceover, so Claude cuts on the sound of your footage: it looks through 1 clip, keeps what matches the script and trims the rest.')
+                    : t('No voiceover, so Claude cuts on the sound of your footage: it looks through {count} clips, keeps what matches the script and trims the rest.', { count: footage.length })}{' '}
+                {t('The cut shows up here when it is rendered.')}
               </p>
               {!done.footage && (
                 <p className="focus-warn">
-                  There is no footage yet. Add at least one clip first, or the cut has nothing to work with.
+                  {t('There is no footage yet. Add at least one clip first, or the cut has nothing to work with.')}
                 </p>
               )}
               <div className="focus-ask">
-                <AskClaude prompt={ask('Edit the piece for')}>Edit it with Claude</AskClaude>
+                <AskClaude prompt={ask('Edit the piece for')}>{t('Edit it with Claude')}</AskClaude>
               </div>
             </>
           )}
@@ -483,28 +487,28 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
                 <video key={latest.name + latest.modified + latest.size} controls playsInline src={`${fileUrl(idea.id, 'exports', latest.name)}?v=${latest.size}`} />
                 <div className="cut-side">
                   <p className="label">
-                    Cut {cuts.length} · {latest.name}
+                    {t('Cut {number}', { number: cuts.length })} · {latest.name}
                   </p>
                   {idea.cuts?.find((cut) => cut.file === latest.name)?.note && (
                     <p className="small">{idea.cuts.find((cut) => cut.file === latest.name)!.note}</p>
                   )}
                   <Field
                     multiline
-                    label="What should change"
-                    placeholder={'What should change?\nFor example: the cut at 0:12 is too late, use the mountain clip for the hook, captions are too small.'}
+                    label={t('What should change')}
+                    placeholder={t('What should change?\nFor example: the cut at 0:12 is too late, use the mountain clip for the hook, captions are too small.')}
                     className="focus-refine"
                     value={idea.refine ?? ''}
                     onSave={(refine) => update({ refine: refine.trim() ? refine : undefined })}
                   />
                   <div className="cut-actions">
-                    <AskClaude prompt={ask('Refine the edit of')}>Refine with Claude</AskClaude>
+                    <AskClaude prompt={ask('Refine the edit of')}>{t('Refine with Claude')}</AskClaude>
                     <button type="button" className="primary" onClick={() => go('publish', raise('edited'))}>
-                      This cut is good
+                      {t('This cut is good')}
                     </button>
                   </div>
                   {cuts.length > 1 && (
                     <p className="muted small">
-                      Earlier cuts:{' '}
+                      {t('Earlier cuts:')}{' '}
                       {cuts.slice(1).map((cut, position) => (
                         <span key={cut.name}>
                           {position > 0 && ', '}
@@ -524,15 +528,14 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
 
       {step === 'publish' && (
         <section className="focus-step">
-          <h1>Post it{main ? ` on ${platformInfo(main).label}` : ''}</h1>
+          <h1>{main ? t('Post it on {platform}', { platform: platformInfo(main).label }) : t('Post it')}</h1>
           <p className="muted">
-            Posting is yours to do, in the app. Come back and mark it here so the dashboard can pick up its numbers
-            at the next sync.
+            {t('Posting is yours to do, in the app. Come back and mark it here so the dashboard can pick up its numbers at the next sync.')}
           </p>
           {latest && (
             <p>
               <a href={fileUrl(idea.id, 'exports', latest.name)} download={latest.name}>
-                Download the final cut ({fmtSize(latest.size)})
+                {t('Download the final cut ({size})', { size: fmtSize(latest.size) })}
               </a>
             </p>
           )}
@@ -546,18 +549,20 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
                 update({ postedOn: [...(idea.postedOn ?? []), main], focusStep: 'crosspost', ...raise('posted') });
               }}
             >
-              {posted.includes(main) ? `Posted on ${platformInfo(main).label} ✓` : `I posted it on ${platformInfo(main).label}`}
+              {posted.includes(main)
+                ? t('Posted on {platform} ✓', { platform: platformInfo(main).label })
+                : t('I posted it on {platform}', { platform: platformInfo(main).label })}
             </button>
           ) : (
-            <p className="empty">Connect an account on the Overview first.</p>
+            <p className="empty">{t('Connect an account on the Overview first.')}</p>
           )}
         </section>
       )}
 
       {step === 'crosspost' && (
         <section className="focus-step">
-          <h1>Where else does it go?</h1>
-          <p className="muted">Only now, with the piece done. Pick the platforms it should also go out on and tick each one as you post it.</p>
+          <h1>{t('Where else does it go?')}</h1>
+          <p className="muted">{t('Only now, with the piece done. Pick the platforms it should also go out on and tick each one as you post it.')}</p>
           <ul className="cross">
             {connected
               .filter((platform) => platform !== main)
@@ -573,20 +578,20 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
                     <span className="grow">{info.label}</span>
                     {isPosted ? (
                       <button type="button" className="posted-toggle is-on" onClick={() => togglePosted(platform)}>
-                        Posted ✓
+                        {t('Posted ✓')}
                       </button>
                     ) : wanted ? (
                       <>
                         <button type="button" className="link" onClick={() => update({ platforms: targets.filter((p) => p !== platform) })}>
-                          Skip
+                          {t('Skip')}
                         </button>
                         <button type="button" onClick={() => togglePosted(platform)}>
-                          Mark posted
+                          {t('Mark posted')}
                         </button>
                       </>
                     ) : (
                       <button type="button" onClick={() => update({ platforms: [...targets, platform] })}>
-                        Post here too
+                        {t('Post here too')}
                       </button>
                     )}
                   </li>
@@ -599,18 +604,18 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
       <footer className="focus-nav">
         {index > 0 ? (
           <button type="button" onClick={() => go(steps[index - 1])}>
-            ← {STEP_LABEL[steps[index - 1]]}
+            ← {t(STEP_LABEL[steps[index - 1]])}
           </button>
         ) : (
           <span />
         )}
         {index < steps.length - 1 ? (
           <button type="button" className="primary" onClick={next}>
-            {STEP_LABEL[steps[index + 1]]} →
+            {t(STEP_LABEL[steps[index + 1]])} →
           </button>
         ) : (
           <button type="button" className="primary" onClick={onFinish}>
-            Done
+            {t('Done')}
           </button>
         )}
       </footer>
@@ -703,7 +708,7 @@ function Start({ ideas, pillars, formats, posts, connected, pick, create, startE
 
   return (
     <div key={screen} className={back ? 'focus-screen is-back' : 'focus-screen'}>
-      <p className="focus-count" aria-label={`Question ${position + 1} of ${screens.length}`}>
+      <p className="focus-count" aria-label={t('Question {number} of {total}', { number: position + 1, total: screens.length })}>
         {screens.map((id, index) => (
           <span key={id} className={index <= position ? 'is-on' : undefined} />
         ))}
@@ -711,9 +716,9 @@ function Start({ ideas, pillars, formats, posts, connected, pick, create, startE
 
       {screen === 'platform' && (
         <section className="focus-step">
-          <h1>Where does it go first?</h1>
-          <p className="muted">Pick one. You decide about the other platforms at the very end.</p>
-          <div className={`choice-grid${connected.length % 4 === 1 && connected.length > 4 ? ' is-three' : ''}`} role="group" aria-label="Platform">
+          <h1>{t('Where does it go first?')}</h1>
+          <p className="muted">{t('Pick one. You decide about the other platforms at the very end.')}</p>
+          <div className={`choice-grid${connected.length % 4 === 1 && connected.length > 4 ? ' is-three' : ''}`} role="group" aria-label={t('Platform')}>
             {connected.map((id) => {
               const info = platformInfo(id);
               return (
@@ -737,13 +742,13 @@ function Start({ ideas, pillars, formats, posts, connected, pick, create, startE
           <footer className="focus-nav">
             <span />
             <button type="button" className="primary" disabled={!platform} onClick={() => go(screens[1])}>
-              Next →
+              {t('Next')} →
             </button>
           </footer>
 
           {inProgress.length > 0 && (
             <>
-              <p className="label">Or pick up where you left off</p>
+              <p className="label">{t('Or pick up where you left off')}</p>
               <ul className="focus-list">
                 {inProgress.map((idea) => (
                   <li key={idea.id}>
@@ -751,7 +756,7 @@ function Start({ ideas, pillars, formats, posts, connected, pick, create, startE
                       <span className="grow">
                         <span className="focus-list-title">{idea.title}</span>
                         <span className="muted small">
-                          {idea.kind ? KIND_LABEL[idea.kind] : 'Piece'} · {idea.status}
+                          {idea.kind ? t(KIND_LABEL[idea.kind]) : t('Piece')} · {t(idea.status)}
                         </span>
                       </span>
                       <PillarChip pillar={pillars.find((pillar) => pillar.id === idea.pillarId)} />
@@ -767,22 +772,22 @@ function Start({ ideas, pillars, formats, posts, connected, pick, create, startE
 
       {screen === 'kind' && platform && (
         <section className="focus-step">
-          <h1>What kind of piece?</h1>
-          <p className="muted">For {platformInfo(platform).label}.</p>
-          <div className="choice-grid is-wide" role="group" aria-label="Kind of piece">
+          <h1>{t('What kind of piece?')}</h1>
+          <p className="muted">{t('For {platform}.', { platform: platformInfo(platform).label })}</p>
+          <div className="choice-grid is-wide" role="group" aria-label={t('Kind of piece')}>
             {kinds.map((id) => (
               <button key={id} type="button" className="choice-card" aria-pressed={kind === id} onClick={() => setKind(id)} onDoubleClick={() => go('idea')}>
-                <span className="choice-title">{KIND_LABEL[id]}</span>
-                <span className="choice-sub">{KIND_HINT[id]}</span>
+                <span className="choice-title">{t(KIND_LABEL[id])}</span>
+                <span className="choice-sub">{t(KIND_HINT[id])}</span>
               </button>
             ))}
           </div>
           <footer className="focus-nav">
             <button type="button" onClick={() => go('platform')}>
-              ← Platform
+              ← {t('Platform')}
             </button>
             <button type="button" className="primary" disabled={!kind} onClick={() => go('idea')}>
-              Next →
+              {t('Next')} →
             </button>
           </footer>
         </section>
@@ -790,14 +795,14 @@ function Start({ ideas, pillars, formats, posts, connected, pick, create, startE
 
       {screen === 'idea' && platform && kind && (
         <section className="focus-step">
-          <h1>Which idea?</h1>
+          <h1>{t('Which idea?')}</h1>
           <p className="muted">
-            {KIND_LABEL[kind]} for {platformInfo(platform).label}.
+            {t('{kind} for {platform}.', { kind: t(KIND_LABEL[kind]), platform: platformInfo(platform).label })}
           </p>
 
           {suggestions.length > 0 && (
             <>
-              <p className="label">From your board</p>
+              <p className="label">{t('From your board')}</p>
               <ul className="focus-list">
                 {suggestions.map((idea) => (
                   <li key={idea.id}>
@@ -815,16 +820,16 @@ function Start({ ideas, pillars, formats, posts, connected, pick, create, startE
             </>
           )}
 
-          <p className="label">{suggestions.length > 0 ? 'Or a new one' : 'Nothing on your board fits yet. Write a new one'}</p>
+          <p className="label">{suggestions.length > 0 ? t('Or a new one') : t('Nothing on your board fits yet. Write a new one')}</p>
           <form className="focus-new" onSubmit={addNew}>
-            <input aria-label="New idea" placeholder="What is it about?" value={topic} onChange={(event) => setTopic(event.target.value)} />
+            <input aria-label={t('New idea')} placeholder={t('What is it about?')} value={topic} onChange={(event) => setTopic(event.target.value)} />
             <button type="submit" disabled={!topic.trim()}>
-              Start
+              {t('Start')}
             </button>
           </form>
           {pillars.length > 0 && (
-            <div className="watch-row" role="group" aria-label="Pillar">
-              <span className="muted small">Pillar</span>
+            <div className="watch-row" role="group" aria-label={t('Pillar')}>
+              <span className="muted small">{t('Pillar')}</span>
               {pillars.map((pillar) => (
                 <button
                   key={pillar.id}
@@ -841,8 +846,8 @@ function Start({ ideas, pillars, formats, posts, connected, pick, create, startE
             </div>
           )}
           {formats.length > 0 && (
-            <div className="watch-row" role="group" aria-label="Format">
-              <span className="muted small">Format</span>
+            <div className="watch-row" role="group" aria-label={t('Format')}>
+              <span className="muted small">{t('Format')}</span>
               {formats
                 .filter((format) => !pillarId || !format.pillarIds || format.pillarIds.includes(pillarId))
                 .slice(0, 6)
@@ -862,7 +867,7 @@ function Start({ ideas, pillars, formats, posts, connected, pick, create, startE
           )}
           <footer className="focus-nav">
             <button type="button" onClick={() => go(screens[screens.length - 2])}>
-              ← Back
+              ← {t('Back')}
             </button>
             <span />
           </footer>
@@ -907,19 +912,19 @@ export function Focus() {
         <div className="focus-bar-actions">
           {idea && (
             <button type="button" className="link" onClick={() => pick('')}>
-              Switch piece
+              {t('Switch piece')}
             </button>
           )}
           <QueueButton />
-          <a href="#overview">Exit</a>
+          <a href="#overview">{t('Exit')}</a>
         </div>
       </header>
 
       <main className="focus-main">
         {error && <p className="error">{error}</p>}
         {loading ? null : ideas.mode !== 'local' ? (
-          <Empty title="Focus works on your own data" action={<AskClaude prompt="Set up my creator dashboard">Set up with Claude</AskClaude>}>
-            It saves your script, voiceover and footage in your own data folder, and the example data is read-only.
+          <Empty title={t('Focus works on your own data')} action={<AskClaude prompt="Set up my creator dashboard">{t('Set up with Claude')}</AskClaude>}>
+            {t('It saves your script, voiceover and footage in your own data folder, and the example data is read-only.')}
           </Empty>
         ) : idea ? (
           <Piece

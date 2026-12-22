@@ -1,0 +1,157 @@
+// Romanian for the Focus page (src/pages/Focus.tsx). Key = the English string passed to t().
+export default {
+  // Kinds of piece
+  'Reel / short video': 'Reel / video scurt',
+  Carousel: 'Carousel',
+  'Text post': 'Postare text',
+  'Long video': 'Video lung',
+  'Vertical video with your voice over it': 'Video vertical cu vocea ta peste',
+  'Slides people swipe through': 'Slide-uri prin care lumea dă swipe',
+  'Words only, written to be read': 'Doar text, scris ca să fie citit',
+  'Horizontal, longer than a minute': 'Orizontal, mai lung de un minut',
+  Piece: 'Material',
+
+  // Steps
+  Idea: 'Idee',
+  Script: 'Script',
+  Voiceover: 'Voiceover',
+  Footage: 'Footage',
+  Edit: 'Editare',
+  Publish: 'Publicare',
+  'Cross-post': 'Cross-post',
+  Steps: 'Pași',
+  Done: 'Gata',
+  Next: 'Mai departe',
+  Back: 'Înapoi',
+
+  // Board stages, shown next to a piece in progress
+  inbox: 'inbox',
+  idea: 'idee',
+  scripted: 'cu script',
+  filmed: 'filmat',
+  edited: 'editat',
+  posted: 'postat',
+
+  // Uploads
+  '{index} of {total}: {name}': '{index} din {total}: {name}',
+  '{name} did not upload: {error}': '{name} nu s-a încărcat: {error}',
+  'Saving {file}': 'Se salvează {file}',
+  'Keep this page open until it finishes.': 'Ține pagina deschisă până se termină.',
+  'or click to choose': 'sau dă click ca să alegi',
+  'Remove {name}': 'Șterge {name}',
+
+  // Setup row
+  Format: 'Format',
+  'Goes first on': 'Apare prima dată pe',
+  Platform: 'Platformă',
+  Kind: 'Tip',
+  'Kind of piece': 'Tipul materialului',
+  Pillar: 'Pilon',
+
+  // Idea step
+  'What is it, in one line?': 'Despre ce e, într-o propoziție?',
+  'The title is for you. The hook is the first thing the viewer hears or reads.':
+    'Titlul e pentru tine. Hook-ul e primul lucru pe care îl aude sau îl citește omul.',
+  Title: 'Titlu',
+  'Working title': 'Titlu de lucru',
+  Hook: 'Hook',
+  'The opening line': 'Prima replică',
+  'Suggested by Claude · click to use': 'Sugerate de Claude · click ca să folosești',
+  'Suggest hooks with Claude': 'Cere hook-uri de la Claude',
+
+  // Script step
+  'Write what you will say': 'Scrie ce vei spune',
+  'Write it': 'Scrie-l',
+  'Opens with: “{hook}”': 'Începe cu: „{hook}”',
+  'No hook yet. You can go back and set one.': 'Încă nu ai un hook. Te poți întoarce să pui unul.',
+  'Write it the way you would say it out loud.': 'Scrie așa cum ai spune cu voce tare.',
+  '1 word': '1 cuvânt',
+  '{count} words': 'Cuvinte: {count}',
+  'about 1 second spoken': 'cam 1 s cu voce tare',
+  'about {seconds} seconds spoken': 'cam {seconds} s cu voce tare',
+  'Tighten it with Claude': 'Strânge-l cu Claude',
+  'Draft it with Claude': 'Scrie un draft cu Claude',
+
+  // Voiceover step
+  'Record the voiceover': 'Înregistrează voiceover-ul',
+  'Read the script into your mic or phone, then drop the audio file here. One clean take is enough.':
+    'Citește scriptul la microfon sau la telefon, apoi trage fișierul audio aici. O singură dublă curată e de ajuns.',
+  'Talking to the camera, or have a rough cut already? Skip this step and drop the video under Footage. Claude then cuts on the sound of the footage itself.':
+    'Vorbești la cameră sau ai deja un rough cut? Sari peste pasul ăsta și pune video-ul la Footage. Claude taie atunci după sunetul din footage.',
+  'No script yet. Go back one step to write it.': 'Încă nu ai script. Întoarce-te un pas ca să îl scrii.',
+  'Drop the voiceover here': 'Trage voiceover-ul aici',
+
+  // Footage step
+  'Drop the footage': 'Adaugă footage-ul',
+  'Every clip that could go in this piece, straight from the phone or camera. Nothing is changed: the originals stay as they are and Claude works on copies.':
+    'Toate clipurile care ar putea intra în material, direct de pe telefon sau cameră. Nu se modifică nimic: originalele rămân cum sunt, iar Claude lucrează pe copii.',
+  'Drop your clips here': 'Trage clipurile aici',
+  'Big shoot? You can also copy files straight into': 'Filmare mare? Poți copia fișierele și direct în',
+
+  // Edit step
+  'Watch the cut': 'Uită-te la cut',
+  'Let Claude edit it': 'Lasă-l pe Claude să editeze',
+  'Claude reads the script, listens to the voiceover, looks through 1 clip and puts a first cut together.':
+    'Claude citește scriptul, ascultă voiceover-ul, se uită prin clipul tău și face un prim cut.',
+  'Claude reads the script, listens to the voiceover, looks through {count} clips and puts a first cut together.':
+    'Claude citește scriptul, ascultă voiceover-ul, se uită prin footage (clipuri: {count}) și face un prim cut.',
+  'No voiceover, so Claude cuts on the sound of your footage: it looks through 1 clip, keeps what matches the script and trims the rest.':
+    'Nu ai voiceover, așa că Claude taie după sunetul din footage: se uită prin clipul tău, păstrează ce se potrivește cu scriptul și taie restul.',
+  'No voiceover, so Claude cuts on the sound of your footage: it looks through {count} clips, keeps what matches the script and trims the rest.':
+    'Nu ai voiceover, așa că Claude taie după sunetul din footage: se uită prin el (clipuri: {count}), păstrează ce se potrivește cu scriptul și taie restul.',
+  'The cut shows up here when it is rendered.': 'Cut-ul apare aici când e gata randat.',
+  'There is no footage yet. Add at least one clip first, or the cut has nothing to work with.':
+    'Încă nu ai footage. Adaugă întâi măcar un clip, altfel nu are din ce să se facă un cut.',
+  'Edit it with Claude': 'Editează cu Claude',
+  'Cut {number}': 'Cut {number}',
+  'What should change': 'Ce trebuie schimbat',
+  'What should change?\nFor example: the cut at 0:12 is too late, use the mountain clip for the hook, captions are too small.':
+    'Ce trebuie schimbat?\nDe exemplu: tăietura de la 0:12 vine prea târziu, folosește clipul cu muntele la hook, subtitrările sunt prea mici.',
+  'Refine with Claude': 'Rafinează cu Claude',
+  'This cut is good': 'Cut-ul ăsta e bun',
+  'Earlier cuts:': 'Cut-uri mai vechi:',
+
+  // Publish step
+  'Post it on {platform}': 'Postează pe {platform}',
+  'Post it': 'Postează',
+  'Posting is yours to do, in the app. Come back and mark it here so the dashboard can pick up its numbers at the next sync.':
+    'Postarea o faci tu, din aplicație. Întoarce-te și bifează aici, ca dashboardul să îi ia cifrele la următorul sync.',
+  'Download the final cut ({size})': 'Descarcă cut-ul final ({size})',
+  'Posted on {platform} ✓': 'Postat pe {platform} ✓',
+  'I posted it on {platform}': 'Am postat pe {platform}',
+  'Connect an account on the Overview first.': 'Conectează întâi un cont din Overview.',
+
+  // Cross-post step
+  'Where else does it go?': 'Unde mai merge?',
+  'Only now, with the piece done. Pick the platforms it should also go out on and tick each one as you post it.':
+    'Abia acum, când materialul e gata. Alege platformele pe care mai iese și bifează-le pe rând, pe măsură ce postezi.',
+  'Posted ✓': 'Postat ✓',
+  Skip: 'Sari peste',
+  'Mark posted': 'Marchează ca postat',
+  'Post here too': 'Postează și aici',
+
+  // Start screens
+  'Question {number} of {total}': 'Întrebarea {number} din {total}',
+  'Where does it go first?': 'Unde apare prima dată?',
+  'Pick one. You decide about the other platforms at the very end.':
+    'Alege una. Despre celelalte platforme decizi chiar la final.',
+  'Or pick up where you left off': 'Sau continuă de unde ai rămas',
+  'What kind of piece?': 'Ce fel de material?',
+  'For {platform}.': 'Pentru {platform}.',
+  'Which idea?': 'Care idee?',
+  '{kind} for {platform}.': '{kind} pentru {platform}.',
+  'From your board': 'Din Idea board',
+  'Or a new one': 'Sau una nouă',
+  'Nothing on your board fits yet. Write a new one': 'Nimic din Idea board nu se potrivește încă. Scrie una nouă',
+  'New idea': 'Idee nouă',
+  'What is it about?': 'Despre ce e?',
+  Start: 'Începe',
+
+  // Top bar and empty state
+  'Switch piece': 'Schimbă materialul',
+  Exit: 'Ieșire',
+  'Focus works on your own data': 'Focus lucrează pe datele tale',
+  'Set up with Claude': 'Configurează cu Claude',
+  'It saves your script, voiceover and footage in your own data folder, and the example data is read-only.':
+    'Îți salvează scriptul, voiceover-ul și footage-ul în folderul tău de date, iar datele de exemplu pot fi doar citite.',
+} satisfies Record<string, string>;

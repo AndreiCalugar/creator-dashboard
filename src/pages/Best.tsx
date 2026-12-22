@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AskClaude, Empty, PillarChip } from '../components';
 import { useCollection } from '../data/store';
 import type { Account, Pillar, Post } from '../data/types';
+import { t } from '../i18n';
 import { daysAgo, fmt, fmtDate, median, medianViewsByAccount } from '../lib';
 import { PlatformIcon } from '../PlatformIcon';
 import { platformInfo } from '../platforms';
@@ -26,20 +27,21 @@ export function Best() {
     return (
       <>
         <div className="page-head">
-          <h1>Best posts</h1>
+          <h1>{t('Best posts')}</h1>
         </div>
         <Empty
-          title="No posts to rank yet"
+          title={t('No posts to rank yet')}
           action={
             accounts.items.length > 0 ? (
-              <AskClaude prompt="Sync my creator dashboard">Sync now</AskClaude>
+              <AskClaude prompt="Sync my creator dashboard">{t('Sync now')}</AskClaude>
             ) : (
-              <a href="#overview">Connect an account first</a>
+              <a href="#overview">{t('Connect an account first')}</a>
             )
           }
         >
-          This page ranks every post against the usual views of its own account, so you can see what to make
-          more of. It fills in after the first sync.
+          {t(
+            'This page ranks every post against the usual views of its own account, so you can see what to make more of. It fills in after the first sync.',
+          )}
         </Empty>
       </>
     );
@@ -71,12 +73,12 @@ export function Best() {
     <>
       <div className="page-head">
         <div>
-          <h1>Best posts</h1>
-          <p className="muted small">Ranked by views against the median of the same account.</p>
+          <h1>{t('Best posts')}</h1>
+          <p className="muted small">{t('Ranked by views against the median of the same account.')}</p>
         </div>
         <div className="filters">
-          <div className="inline" role="group" aria-label="Filter by platform">
-            Filter by platform
+          <div className="inline" role="group" aria-label={t('Filter by platform')}>
+            {t('Filter by platform')}
             <span className="platform-filter">
               {accounts.items.map((account) => {
                 const info = platformInfo(account.platform);
@@ -101,7 +103,7 @@ export function Best() {
               })}
               {accountIds.length > 0 && (
                 <button type="button" className="link" onClick={() => setAccountIds([])}>
-                  Show all
+                  {t('Show all')}
                 </button>
               )}
             </span>
@@ -128,7 +130,9 @@ export function Best() {
                 <PillarChip pillar={pillar} />
                 <p className="verdict-n">{typical == null ? '—' : `${typical.toFixed(1)}x`}</p>
                 <p className="muted small">
-                  typical post, from {mine.length} {mine.length === 1 ? 'post' : 'posts'}
+                  {mine.length === 1
+                    ? t('typical post, from 1 post')
+                    : t('typical post, from {count} posts', { count: mine.length })}
                 </p>
               </button>
             );
@@ -137,7 +141,7 @@ export function Best() {
       )}
 
       {list.length === 0 ? (
-        <Empty>No posts match these filters yet.</Empty>
+        <Empty>{t('No posts match these filters yet.')}</Empty>
       ) : (
         <ol className="best">
           {list.slice(0, shown).map(({ post, ratio }, i) => {
@@ -159,13 +163,13 @@ export function Best() {
                     <span className="best-title clamp">{post.title}</span>
                     <span className="best-meta muted small">
                       {account && <PlatformIcon platform={account.platform} />} {info?.label}
-                      {post.trial ? ' trial' : ''} · {fmtDate(post.publishedAt)}
+                      {post.trial ? ` ${t('trial')}` : ''} · {fmtDate(post.publishedAt)}
                       <PillarChip pillar={pillars.items.find((pillar) => pillar.id === post.pillarId)} />
                     </span>
                   </span>
                   <span className="best-views">
                     {fmt(post.metrics.views)}
-                    <span className="muted small"> views</span>
+                    <span className="muted small"> {t('views')}</span>
                   </span>
                   <span className={`best-ratio ${ratio >= 1.5 ? 'up' : ratio < 0.5 ? 'down' : ''}`}>
                     {ratio.toFixed(1)}x
@@ -179,7 +183,7 @@ export function Best() {
 
       {list.length > shown && (
         <button type="button" className="more" onClick={() => setShown(shown + STEP)}>
-          Show {Math.min(STEP, list.length - shown)} more of {list.length}
+          {t('Show {count} more of {total}', { count: Math.min(STEP, list.length - shown), total: list.length })}
         </button>
       )}
 

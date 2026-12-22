@@ -1,6 +1,7 @@
 import { AskClaude, Avatar, PillarChip, SourceBadge, Sparkline } from '../components';
 import { useCollection } from '../data/store';
 import type { Account, Idea, Pillar, Post, Snapshot } from '../data/types';
+import { t } from '../i18n';
 import { daysAgo, fmt, fmtDate } from '../lib';
 import { PLATFORMS, platformInfo } from '../platforms';
 import { AutoRunHint } from '../queue';
@@ -33,39 +34,42 @@ export function Overview() {
   const local = accounts.mode === 'local';
   const steps = [
     {
-      title: 'Connect your accounts',
-      detail: 'Claude reads each one through vidIQ or Chrome. You sign in yourself; it never sees a password.',
+      title: t('Connect your accounts'),
+      detail: t('Claude reads each one through vidIQ or Chrome. You sign in yourself; it never sees a password.'),
       done: accounts.items.length > 0,
       prompt: 'Set up my creator dashboard',
-      action: 'Connect accounts',
+      action: t('Connect accounts'),
     },
     {
-      title: 'Bring in your posts',
-      detail: 'The first sync pulls your recent posts and follower counts.',
+      title: t('Bring in your posts'),
+      detail: t('The first sync pulls your recent posts and follower counts.'),
       done: posts.items.length > 0,
       prompt: 'Sync my creator dashboard',
-      action: 'Sync now',
+      action: t('Sync now'),
     },
     {
-      title: 'Choose your pillars',
-      detail: 'Claude reads your recent posts and proposes three to five topics. You edit or accept them.',
+      title: t('Choose your pillars'),
+      detail: t('Claude reads your recent posts and proposes three to five topics. You edit or accept them.'),
       done: pillars.items.length > 0,
       prompt: 'Suggest content pillars for my creator dashboard',
-      action: 'Suggest pillars',
-      byHand: { href: '#pillars', label: 'or add them by hand' },
+      action: t('Suggest pillars'),
+      byHand: { href: '#pillars', label: t('or add them by hand') },
     },
     {
-      title: 'Fill the idea board',
-      detail: 'Claude drafts five ideas per pillar from your own best posts.',
+      title: t('Fill the idea board'),
+      detail: t('Claude drafts five ideas per pillar from your own best posts.'),
       done: ideas.items.length > 0,
       prompt: 'Fill my idea board from my best posts',
-      action: 'Suggest ideas',
-      byHand: { href: '#ideas', label: 'or write your own' },
+      action: t('Suggest ideas'),
+      byHand: { href: '#ideas', label: t('or write your own') },
     },
   ];
   const doneCount = steps.filter((step) => step.done).length;
   const next = steps.findIndex((step) => !step.done);
   const fresh = local && accounts.items.length === 0;
+
+  // One sentence with a link in the middle: the translation places {link} where it reads best.
+  const noPillars = t('No pillars yet. {link} to see how the week splits between them.').split('{link}');
 
   const connected = new Set(accounts.items.map((account) => account.platform));
   const available = PLATFORMS.filter((platform) => !connected.has(platform.id));
@@ -73,24 +77,25 @@ export function Overview() {
   return (
     <>
       <div className="page-head">
-        <h1>Overview</h1>
+        <h1>{t('Overview')}</h1>
         <div className="inline">
-          {lastSync ? `Last synced ${fmtDate(lastSync)}` : 'Not synced yet'}
-          <AskClaude prompt="Sync my creator dashboard">Sync now</AskClaude>
+          {lastSync ? t('Last synced {date}', { date: fmtDate(lastSync) }) : t('Not synced yet')}
+          <AskClaude prompt="Sync my creator dashboard">{t('Sync now')}</AskClaude>
         </div>
       </div>
 
       {local && next !== -1 && (
-        <section className="setup" aria-label="Get set up">
+        <section className="setup" aria-label={t('Get set up')}>
           <header>
-            <h2>{fresh ? 'Start with your accounts' : 'Finish setting up'}</h2>
+            <h2>{fresh ? t('Start with your accounts') : t('Finish setting up')}</h2>
             <span className="setup-count">
-              {doneCount} of {steps.length} done
+              {t('{done} of {total} done', { done: doneCount, total: steps.length })}
             </span>
           </header>
           <p className="muted">
-            Each button adds a request for Claude and copies one line. Paste that line into Claude with this
-            folder open, and this list updates as Claude works.
+            {t(
+              'Each button adds a request for Claude and copies one line. Paste that line into Claude with this folder open, and this list updates as Claude works.',
+            )}
           </p>
           <AutoRunHint />
           <ol>
@@ -102,7 +107,7 @@ export function Overview() {
                 <div className="grow">
                   <p className="setup-title">
                     {step.title}
-                    {step.done && <span className="visually-hidden"> (done)</span>}
+                    {step.done && <span className="visually-hidden"> {t('(done)')}</span>}
                   </p>
                   <p className="muted small">{step.detail}</p>
                 </div>
@@ -126,24 +131,24 @@ export function Overview() {
       <div className="stats-row">
         <div className="stat">
           <p className="big">{fmt(audience)}</p>
-          <p className="muted">total audience</p>
+          <p className="muted">{t('total audience')}</p>
         </div>
         <div className="stat">
           <p className="big">{week.length}</p>
-          <p className="muted">posts in the last 7 days, all accounts</p>
+          <p className="muted">{t('posts in the last 7 days, all accounts')}</p>
         </div>
         <div className="stat">
           <p className="big">{waiting}</p>
-          <p className="muted">ideas waiting</p>
+          <p className="muted">{t('ideas waiting')}</p>
         </div>
         <div className="stat">
           <p className="big">{running}</p>
-          <p className="muted">tests running</p>
+          <p className="muted">{t('tests running')}</p>
         </div>
       </div>
       )}
 
-      {accounts.items.length > 0 && <h2 className="section">Your accounts</h2>}
+      {accounts.items.length > 0 && <h2 className="section">{t('Your accounts')}</h2>}
       <div className="tiles">
         {accounts.items.map((account) => {
           const info = platformInfo(account.platform);
@@ -173,19 +178,21 @@ export function Overview() {
               </header>
               <p className="big">{fmt(latest?.followers)}</p>
               <p className="muted">
-                followers
+                {t('followers')}
                 {delta != null && (
                   <span className={delta >= 0 ? 'up' : 'down'}>
                     {' '}
-                    {delta >= 0 ? '+' : ''}
-                    {fmt(delta)} since {fmtDate(history[0].date)}
+                    {t('{delta} since {date}', {
+                      delta: `${delta >= 0 ? '+' : ''}${fmt(delta)}`,
+                      date: fmtDate(history[0].date),
+                    })}
                   </span>
                 )}
               </p>
               <Sparkline values={history.map((s) => s.followers)} />
               <p className="muted small">
-                {weekPosts} {weekPosts === 1 ? 'post' : 'posts'} this week ·{' '}
-                {latest ? `synced ${fmtDate(latest.date)}` : 'not synced yet'}
+                {weekPosts === 1 ? t('1 post this week') : t('{count} posts this week', { count: weekPosts })} ·{' '}
+                {latest ? t('synced {date}', { date: fmtDate(latest.date) }) : t('not synced yet')}
               </p>
             </section>
           );
@@ -205,10 +212,11 @@ export function Overview() {
 
       {available.length > 0 && (
         <>
-          <h2 className="section">{fresh ? 'Platforms you can connect' : 'Connect more'}</h2>
+          <h2 className="section">{fresh ? t('Platforms you can connect') : t('Connect more')}</h2>
           <p className="muted section-note">
-            Claude connects accounts for you. Pick the ones you want, then paste the copied line into Claude. It
-            checks how it can read each account and adds it here.
+            {t(
+              'Claude connects accounts for you. Pick the ones you want, then paste the copied line into Claude. It checks how it can read each account and adds it here.',
+            )}
           </p>
           <div className="connect">
             {available.map((info) => (
@@ -216,10 +224,10 @@ export function Overview() {
                 <Avatar info={info} />
                 <div className="grow">
                   <p className="platform">{info.label}</p>
-                  <p className="muted small">Read through {info.via}</p>
+                  <p className="muted small">{t('Read through {via}', { via: t(info.via) })}</p>
                 </div>
                 {accounts.mode === 'local' && (
-                  <AskClaude prompt={`Connect my ${info.label} account to the creator dashboard`}>Connect</AskClaude>
+                  <AskClaude prompt={`Connect my ${info.label} account to the creator dashboard`}>{t('Connect')}</AskClaude>
                 )}
               </div>
             ))}
@@ -230,7 +238,7 @@ export function Overview() {
       {!fresh && (
       <div className="two-col">
         <section>
-          <h2 className="section">Best post this week</h2>
+          <h2 className="section">{t('Best post this week')}</h2>
           {best ? (
             <div className="tile">
               <p className="post-title">
@@ -249,23 +257,25 @@ export function Overview() {
                 </span>
               </p>
               <p className="stats">
-                <span>{fmt(best.metrics.views)} views</span>
-                <span>{fmt(best.metrics.likes)} likes</span>
-                <span>{fmt(best.metrics.comments)} comments</span>
-                <span>{fmt(best.metrics.shares)} shares</span>
+                <span>{t('{count} views', { count: fmt(best.metrics.views) })}</span>
+                <span>{t('{count} likes', { count: fmt(best.metrics.likes) })}</span>
+                <span>{t('{count} comments', { count: fmt(best.metrics.comments) })}</span>
+                <span>{t('{count} shares', { count: fmt(best.metrics.shares) })}</span>
               </p>
             </div>
           ) : (
-            <p className="empty">Nothing posted in the last 7 days. The next sync adds new posts here.</p>
+            <p className="empty">{t('Nothing posted in the last 7 days. The next sync adds new posts here.')}</p>
           )}
         </section>
 
         <section>
-          <h2 className="section">Pillars this week</h2>
+          <h2 className="section">{t('Pillars this week')}</h2>
           <div className="tile">
             {pillars.items.length === 0 && (
               <p className="muted">
-                No pillars yet. <a href="#pillars">Add your pillars</a> to see how the week splits between them.
+                {noPillars[0]}
+                <a href="#pillars">{t('Add your pillars')}</a>
+                {noPillars[1]}
               </p>
             )}
             {pillars.items.map((pillar) => {

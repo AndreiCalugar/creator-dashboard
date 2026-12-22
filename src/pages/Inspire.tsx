@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AskClaude, Avatar, Empty, PillarChip } from '../components';
 import { useCollection } from '../data/store';
 import type { Creator, Format, Idea, Inspiration, Pillar, Platform } from '../data/types';
+import { t } from '../i18n';
 import { fmt, fmtDate, uid } from '../lib';
 import { PlatformIcon } from '../PlatformIcon';
 import { platformInfo } from '../platforms';
@@ -134,11 +135,11 @@ export function Inspire() {
     const url = link.trim();
     const detected = HOSTS.find(([host]) => host.test(url))?.[1];
     if (!/^https?:\/\/\S+$/.test(url) || !detected) {
-      setLinkError('Paste the full link to a video on Instagram, TikTok, YouTube, Threads, X or LinkedIn.');
+      setLinkError(t('Paste the full link to a video on Instagram, TikTok, YouTube, Threads, X or LinkedIn.'));
       return;
     }
     if (inspirations.items.some((item) => item.url.split('?')[0] === url.split('?')[0])) {
-      setLinkError('That video is already on this page.');
+      setLinkError(t('That video is already on this page.'));
       return;
     }
     const now = new Date().toISOString();
@@ -158,11 +159,11 @@ export function Inspire() {
     event.preventDefault();
     const parsed = parseCreator(handle, platform);
     if (!parsed) {
-      setFormError('Type a handle, or paste a profile link from a platform in the list.');
+      setFormError(t('Type a handle, or paste a profile link from a platform in the list.'));
       return;
     }
     if (creators.items.some((c) => c.platform === parsed.platform && c.handle.toLowerCase() === parsed.handle.toLowerCase())) {
-      setFormError(`${parsed.handle} is already on your watchlist.`);
+      setFormError(t('{handle} is already on your watchlist.', { handle: parsed.handle }));
       return;
     }
     void creators.save([
@@ -184,11 +185,11 @@ export function Inspire() {
   const starting = inspirations.items.length === 0;
   const watchlist = (
     <>
-      {!starting && <h2 className="section">Watchlist</h2>}
+      {!starting && <h2 className="section">{t('Watchlist')}</h2>}
       {!readOnly && (
         <form className="watch-add" onSubmit={addCreator}>
           <div className="watch-row">
-            <span className="platform-filter" role="group" aria-label="Platform">
+            <span className="platform-filter" role="group" aria-label={t('Platform')}>
               {WATCHABLE.map((id) => {
                 const info = platformInfo(id);
                 return (
@@ -208,16 +209,16 @@ export function Inspire() {
               })}
             </span>
             <input
-              aria-label="Handle or profile link"
-              placeholder="@handle or profile link"
+              aria-label={t('Handle or profile link')}
+              placeholder={t('@handle or profile link')}
               value={handle}
               onChange={(event) => onHandle(event.target.value)}
             />
-            <button type="submit">Watch</button>
+            <button type="submit">{t('Watch')}</button>
           </div>
           {pillars.items.length > 0 && (
-            <div className="watch-row" role="group" aria-label="Reference for which pillar">
-              <span className="muted small">A reference for</span>
+            <div className="watch-row" role="group" aria-label={t('Reference for which pillar')}>
+              <span className="muted small">{t('A reference for')}</span>
               {pillars.items.map((pillar) => (
                 <button
                   key={pillar.id}
@@ -258,8 +259,13 @@ export function Inspire() {
                     </p>
                     <p className="muted small">
                       {creator.lastCheckedAt
-                        ? `Checked ${fmtDate(creator.lastCheckedAt)}${creator.medianViews != null ? ` · usually ${fmt(creator.medianViews)} views` : ''}`
-                        : 'Not checked yet'}
+                        ? creator.medianViews != null
+                          ? t('Checked {date} · usually {views} views', {
+                              date: fmtDate(creator.lastCheckedAt),
+                              views: fmt(creator.medianViews),
+                            })
+                          : t('Checked {date}', { date: fmtDate(creator.lastCheckedAt) })
+                        : t('Not checked yet')}
                     </p>
                   </div>
                   <PillarChip pillar={pillarOf(creator.pillarId)} />
@@ -267,7 +273,7 @@ export function Inspire() {
                     <button
                       type="button"
                       className="queue-remove"
-                      aria-label={`Stop watching ${creator.handle}`}
+                      aria-label={t('Stop watching {handle}', { handle: creator.handle })}
                       onClick={() => void creators.save(creators.items.filter((c) => c.id !== creator.id))}
                     >
                       ×
@@ -284,20 +290,20 @@ export function Inspire() {
   return (
     <>
       <div className="page-head">
-        <h1>Inspire</h1>
+        <h1>{t('Inspire')}</h1>
         <div className="inline">
-          {lastCheck && `Watchlist checked ${fmtDate(lastCheck)}`}
+          {lastCheck && t('Watchlist checked {date}', { date: fmtDate(lastCheck) })}
           {!readOnly && !starting && creators.items.length > 0 && (
-            <AskClaude prompt="Check my creator dashboard watchlist">Check the watchlist</AskClaude>
+            <AskClaude prompt="Check my creator dashboard watchlist">{t('Check the watchlist')}</AskClaude>
           )}
         </div>
       </div>
       {error && <p className="error">{error}</p>}
 
       {pillars.items.length > 0 && (
-        <div className="pillar-buttons" role="group" aria-label="Filter by pillar">
+        <div className="pillar-buttons" role="group" aria-label={t('Filter by pillar')}>
           <button type="button" className="pill" aria-pressed={!pillarId} onClick={() => setPillarId('')}>
-            All pillars
+            {t('All pillars')}
           </button>
           {pillars.items.map((pillar) => (
             <button
@@ -317,7 +323,7 @@ export function Inspire() {
 
       {!readOnly && (
         <form className="scan-link" onSubmit={scanLink}>
-          <label htmlFor="scan-link">Seen a video worth studying?</label>
+          <label htmlFor="scan-link">{t('Seen a video worth studying?')}</label>
           <div className="watch-row">
             <input
               id="scan-link"
@@ -326,15 +332,15 @@ export function Inspire() {
                 setLink(event.target.value);
                 setLinkError('');
               }}
-              placeholder="Paste its link"
+              placeholder={t('Paste its link')}
               inputMode="url"
             />
-            <button type="submit">Scan it</button>
+            <button type="submit">{t('Scan it')}</button>
           </div>
           <p className="muted small">
-            Paste the copied line into Claude to start. It writes down the hook, the beats and the editing. With vidIQ
-            connected, Claude first tells you what the watch costs in vidIQ credits and asks. Without vidIQ, or if you
-            say no, it reads the frames on this computer, which is free and needs yt-dlp.
+            {t(
+              'Paste the copied line into Claude to start. It writes down the hook, the beats and the editing. With vidIQ connected, Claude first tells you what the watch costs in vidIQ credits and asks. Without vidIQ, or if you say no, it reads the frames on this computer, which is free and needs yt-dlp.',
+            )}
           </p>
           {linkError && <p className="error small">{linkError}</p>}
         </form>
@@ -343,31 +349,31 @@ export function Inspire() {
       {starting && (
         <ol className="inspire-steps">
           <li className={creators.items.length > 0 ? 'is-done' : 'is-next'}>
-            <h2>Add creators you want to learn from</h2>
+            <h2>{t('Add creators you want to learn from')}</h2>
             <p className="muted small">
               {creators.items.length > 0
-                ? `${creators.items.length} on your watchlist. Add more any time.`
-                : 'Paste a profile link or type a handle. Five to ten is plenty.'}
+                ? t('{count} on your watchlist. Add more any time.', { count: creators.items.length })
+                : t('Paste a profile link or type a handle. Five to ten is plenty.')}
             </p>
             {watchlist}
             {!readOnly && (
               <p className="inspire-ask">
-                <AskClaude prompt="Suggest creators for my creator dashboard watchlist">Suggest creators for me</AskClaude>
+                <AskClaude prompt="Suggest creators for my creator dashboard watchlist">{t('Suggest creators for me')}</AskClaude>
               </p>
             )}
           </li>
           <li className={creators.items.length > 0 ? 'is-next' : undefined}>
-            <h2>Let Claude check them</h2>
-            <p className="muted small">It keeps only the posts that did at least twice their usual views.</p>
+            <h2>{t('Let Claude check them')}</h2>
+            <p className="muted small">{t('It keeps only the posts that did at least twice their usual views.')}</p>
             {!readOnly && creators.items.length > 0 && (
               <p className="inspire-ask">
-                <AskClaude prompt="Check my creator dashboard watchlist">Check the watchlist</AskClaude>
+                <AskClaude prompt="Check my creator dashboard watchlist">{t('Check the watchlist')}</AskClaude>
               </p>
             )}
           </li>
           <li>
-            <h2>Send what you would make to your board</h2>
-            <p className="muted small">Finds show up here, ten at most. Add the good ones, dismiss the rest.</p>
+            <h2>{t('Send what you would make to your board')}</h2>
+            <p className="muted small">{t('Finds show up here, ten at most. Add the good ones, dismiss the rest.')}</p>
           </li>
         </ol>
       )}
@@ -375,15 +381,17 @@ export function Inspire() {
       {!starting && (
         <>
       <h2 className="section">
-        Worth a look
-        {fresh.length > CAP && <span className="section-count"> · top {CAP} of {fresh.length}</span>}
+        {t('Worth a look')}
+        {fresh.length > CAP && (
+          <span className="section-count"> · {t('top {shown} of {total}', { shown: CAP, total: fresh.length })}</span>
+        )}
       </h2>
       {shown.length === 0 ? (
           <Empty
-            title="You are through the list"
-            action={!readOnly && <AskClaude prompt="Check my creator dashboard watchlist">Check the watchlist</AskClaude>}
+            title={t('You are through the list')}
+            action={!readOnly && <AskClaude prompt="Check my creator dashboard watchlist">{t('Check the watchlist')}</AskClaude>}
           >
-            Once a week is enough.
+            {t('Once a week is enough.')}
           </Empty>
       ) : (
         <div className="finds">
@@ -411,21 +419,21 @@ export function Inspire() {
                   {item.pasted ? (
                     <p className="find-verdict">
                       <span className="muted small">
-                        Pasted by you
-                        {item.views != null && ` · ${fmt(item.views)} views`}
-                        {!item.scan && ' · waiting for the scan'}
+                        {t('Pasted by you')}
+                        {item.views != null && ` · ${t('{count} views', { count: fmt(item.views) })}`}
+                        {!item.scan && ` · ${t('waiting for the scan')}`}
                       </span>
                     </p>
                   ) : (
                   <p className="find-verdict">
                     <span className="verdict-n up">{item.ratio != null ? `${item.ratio.toFixed(1)}x` : '–'}</span>
                     <span className="muted small">
-                      their usual views
-                      {item.views != null && ` · ${fmt(item.views)} views`}
+                      {t('their usual views')}
+                      {item.views != null && ` · ${t('{count} views', { count: fmt(item.views) })}`}
                     </span>
                   </p>
                   )}
-                  <p className="find-hook">{item.hook ?? item.title}</p>
+                  <p className="find-hook">{item.hook ?? (item.pasted && item.title === 'Pasted video' ? t('Pasted video') : item.title)}</p>
                   {item.why && <p className="muted small">{item.why}</p>}
                   <p className="meta">
                     <PillarChip pillar={pillarOf(item.pillarId)} />
@@ -433,46 +441,46 @@ export function Inspire() {
                   </p>
                   {item.scan && (
                     <details className="find-scan">
-                      <summary>Video breakdown</summary>
-                      <p className="label">First 3 seconds</p>
+                      <summary>{t('Video breakdown')}</summary>
+                      <p className="label">{t('First 3 seconds')}</p>
                       <p className="small">{item.scan.hook}</p>
-                      <p className="label">How it goes</p>
+                      <p className="label">{t('How it goes')}</p>
                       <ol className="small">
                         {item.scan.structure.map((beat) => (
                           <li key={beat}>{beat}</li>
                         ))}
                       </ol>
-                      <p className="label">Editing</p>
+                      <p className="label">{t('Editing')}</p>
                       <p className="small">{item.scan.editing}</p>
-                      <p className="label">What to borrow</p>
+                      <p className="label">{t('What to borrow')}</p>
                       <p className="small">{item.scan.borrow}</p>
                       {item.scan.by && (
                         <p className="muted small">
-                          {item.scan.by === 'vidiq' ? 'Watched by vidIQ.' : 'Read from frames on this computer.'}
+                          {item.scan.by === 'vidiq' ? t('Watched by vidIQ.') : t('Read from frames on this computer.')}
                         </p>
                       )}
                       {item.scan.words === 'none' && (
-                        <p className="muted small">From the pictures only: the spoken words were not analysed.</p>
+                        <p className="muted small">{t('From the pictures only: the spoken words were not analysed.')}</p>
                       )}
                     </details>
                   )}
                   <footer>
                     {!readOnly && (
                       <button type="button" className="primary" onClick={() => addToBoard(item)}>
-                        Add to board
+                        {t('Add to board')}
                       </button>
                     )}
                     {!item.scan && (
                       <AskClaude prompt={`Scan the video of my Inspire find "${(item.hook ?? item.title).slice(0, 60)}" (find ${item.id}) in the creator dashboard`}>
-                        Scan video
+                        {t('Scan video')}
                       </AskClaude>
                     )}
                     <a className="small" href={item.url} target="_blank" rel="noreferrer">
-                      Open ↗
+                      {t('Open ↗')}
                     </a>
                     {!readOnly && (
                       <button type="button" className="link" onClick={() => setStatus(item.id, { status: 'dismissed' })}>
-                        Dismiss
+                        {t('Dismiss')}
                       </button>
                     )}
                   </footer>
@@ -484,23 +492,27 @@ export function Inspire() {
       )}
       {savedCount > 0 && (
         <p className="muted small find-saved">
-          {savedCount} {savedCount === 1 ? 'find is' : 'finds are'} already on <a href="#ideas">your board</a>.
+          {savedCount === 1 ? t('1 find is already on') : t('{count} finds are already on', { count: savedCount })}{' '}
+          <a href="#ideas">{t('your board')}</a>.
         </p>
       )}
         </>
       )}
 
       <div className="section-row">
-        <h2 className="section">Formats</h2>
+        <h2 className="section">{t('Formats')}</h2>
         {!readOnly && (
-          <AskClaude prompt="Find formats in my best posts for the creator dashboard">Find formats in my posts</AskClaude>
+          <AskClaude prompt="Find formats in my best posts for the creator dashboard">{t('Find formats in my posts')}</AskClaude>
         )}
       </div>
-      <p className="muted section-note">A hook with a blank and a structure to reuse. Type your topic to make it an idea.</p>
+      <p className="muted section-note">
+        {t('A hook with a blank and a structure to reuse. Type your topic to make it an idea.')}
+      </p>
       {shownFormats.length === 0 ? (
-        <Empty title={formats.items.length === 0 ? 'No formats yet' : 'No formats for this pillar'}>
-          Claude finds them in your own best posts, and in the finds from your watchlist. They show up here as
-          patterns with a blank to fill in.
+        <Empty title={formats.items.length === 0 ? t('No formats yet') : t('No formats for this pillar')}>
+          {t(
+            'Claude finds them in your own best posts, and in the finds from your watchlist. They show up here as patterns with a blank to fill in.',
+          )}
         </Empty>
       ) : (
         <div className="formats">
@@ -508,11 +520,11 @@ export function Inspire() {
             <article key={format.id} className="format">
               <header>
                 <h3>{format.name}</h3>
-                <span className="format-source">{format.source === 'own' ? 'From your posts' : 'From your watchlist'}</span>
+                <span className="format-source">{format.source === 'own' ? t('From your posts') : t('From your watchlist')}</span>
               </header>
               <p className="format-hook">{format.hook}</p>
               <details className="format-more">
-                <summary>How it goes</summary>
+                <summary>{t('How it goes')}</summary>
               <ol>
                 {format.structure.map((beat) => (
                   <li key={beat}>{beat}</li>
@@ -521,7 +533,7 @@ export function Inspire() {
               {format.why && <p className="muted small">{format.why}</p>}
               {format.examples.length > 0 && (
                 <p className="small format-seen">
-                  <span className="muted">Seen in </span>
+                  <span className="muted">{t('Seen in')} </span>
                   {format.examples.slice(0, 2).map((example, index) => (
                     <span key={example.title}>
                       {index > 0 && <span className="muted">, </span>}
@@ -535,7 +547,7 @@ export function Inspire() {
                       {example.ratio != null && <span className="muted"> ({example.ratio.toFixed(1)}x)</span>}
                     </span>
                   ))}
-                  {format.examples.length > 2 && <span className="muted"> and {format.examples.length - 2} more</span>}
+                  {format.examples.length > 2 && <span className="muted"> {t('and {count} more', { count: format.examples.length - 2 })}</span>}
                 </p>
               )}
               </details>
@@ -553,13 +565,13 @@ export function Inspire() {
                   }}
                 >
                   <input
-                    aria-label={`Topic for ${format.name}`}
-                    placeholder="Your topic for this format"
+                    aria-label={t('Topic for {format}', { format: format.name })}
+                    placeholder={t('Your topic for this format')}
                     value={topics[format.id] ?? ''}
                     onChange={(event) => setTopics({ ...topics, [format.id]: event.target.value })}
                   />
                   <button type="submit" disabled={!(topics[format.id] ?? '').trim()}>
-                    Add to board
+                    {t('Add to board')}
                   </button>
                 </form>
               )}
