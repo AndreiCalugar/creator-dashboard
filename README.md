@@ -112,6 +112,12 @@ refining a piece, finding formats and sorting the inbox.
 - It may read and edit files in this folder and run `ffmpeg` and `ffprobe`. Nothing else is
   allowed, and nothing is asked. To let it use more (your own editing scripts, for example),
   add them under `permissions.allow` in `.claude/settings.local.json`.
+- **Sync and watchlist checks by themselves:** they need vidIQ. List the vidIQ tools a
+  background run may use in `data/settings.json` under `"autoRunAllow"`, by their full names
+  (they start with `mcp__` and contain `vidiq_`; ask Claude Code "what are the full names of
+  your vidIQ tools?"). Allow only the ones that read numbers, such as the `…_my_account_analytics`
+  and `…_my_post_analytics` tools, never ones that post, reply or generate. Accounts read
+  through Chrome are skipped in a background run.
 - Each run's output is appended to `data/autorun.log`.
 
 ## License

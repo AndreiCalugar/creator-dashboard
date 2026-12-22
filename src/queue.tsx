@@ -16,7 +16,12 @@ export const RUN_LINE = 'Run my creator dashboard queue';
 const AUTO_OK =
   /^(Suggest hooks for|Draft the script for|Tighten the script of|Edit the piece for|Refine the edit of|Process my creator dashboard inbox|Find formats in my best posts)/;
 
+/** Also run alone once the user has allowed vidIQ tools for background runs. */
+const AUTO_VIDIQ = /^(Sync my creator dashboard|Check my creator dashboard watchlist)/;
+
 interface AutoRun {
+  /** vidIQ tools are allowed in background runs, so sync and watchlist checks run alone too. */
+  vidiq?: boolean;
   /** Claude Code is installed on this computer. */
   available: boolean;
   enabled: boolean;
@@ -95,7 +100,10 @@ export function QueueProvider({ children }: { children: ReactNode }) {
     auto: auto.state,
     setAutoRun: (on) => auto.put({ enabled: on }),
     retryAuto: () => auto.put({ retry: true }),
-    runsAlone: (prompt) => auto.state.enabled && auto.state.available && AUTO_OK.test(prompt),
+    runsAlone: (prompt) =>
+      auto.state.enabled &&
+      auto.state.available &&
+      (AUTO_OK.test(prompt) || (auto.state.vidiq === true && AUTO_VIDIQ.test(prompt))),
     enabled,
     pending,
     finished,
@@ -156,7 +164,8 @@ export function QueueButton() {
   const { auto } = queue;
   const working = queue.pending.filter((request) => !request.needsChat && queue.runsAlone(request.prompt));
   const forChat = queue.pending.filter((request) => !working.includes(request));
-  const retryable = forChat.some((request) => request.needsChat && AUTO_OK.test(request.prompt));
+  const canAlone = (prompt: string) => AUTO_OK.test(prompt) || (auto.vidiq === true && AUTO_VIDIQ.test(prompt));
+  const retryable = forChat.some((request) => request.needsChat && canAlone(request.prompt));
   const row = (request: ClaudeRequest) => (
     <li key={request.id}>
       <span className="grow">
@@ -192,7 +201,7 @@ export function QueueButton() {
                 {!auto.available
                   ? 'Needs Claude Code installed on this computer.'
                   : auto.enabled
-                    ? 'Scripts, hooks, edits, formats and inbox sorting start by themselves. The rest still needs the pasted line.'
+                    ? `Scripts, hooks, edits, formats${auto.vidiq ? ', sync, watchlist checks' : ''} and inbox sorting start by themselves. The rest still needs the pasted line.`
                     : 'Let buttons start Claude in the background, with nothing to paste.'}
               </p>
             </div>

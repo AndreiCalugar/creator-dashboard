@@ -54,6 +54,10 @@ prompt then says the run was started by the dashboard with nobody watching. In s
   have". The dashboard then asks the user to paste the line for it.
 - For an edit, if `data/editing.md` points to tools you are refused, say so in `result` the
   same way. Do not fall back to a different edit the user did not ask for.
+- A sync or watchlist check uses only the vidIQ tools you are allowed. Skip accounts that need
+  Chrome and name them in `result` ("Synced 5 accounts; LinkedIn, Substack and Facebook need
+  Chrome"). That is `done`, not `needsChat`. Never buy credits; if they run out, save what you
+  have and say so.
 - Finish by writing the file. There is no summary to give.
 
 In a normal chat run, a request with `needsChat` is done like any other; remove the flag when

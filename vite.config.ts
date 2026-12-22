@@ -212,6 +212,16 @@ const AUTO_OK =
   /^(Suggest hooks for|Draft the script for|Tighten the script of|Edit the piece for|Refine the edit of|Process my creator dashboard inbox|Find formats in my best posts)/;
 /** What a background run may do without asking. Anything else is refused, never prompted for. */
 const AUTO_TOOLS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Skill', 'Bash(ffmpeg *)', 'Bash(ffprobe *)', 'Bash(ls *)', 'Bash(mkdir *)'];
+/**
+ * Sync and watchlist checks need vidIQ. They run by themselves only when the user has listed vidIQ
+ * tools in data/settings.json under "autoRunAllow", by their full names.
+ */
+const AUTO_VIDIQ = /^(Sync my creator dashboard|Check my creator dashboard watchlist)/;
+const autoAllow = () => {
+  const extra = readJson<{ autoRunAllow?: unknown }>(settingsFile(), {}).autoRunAllow;
+  return Array.isArray(extra) ? extra.filter((tool): tool is string => typeof tool === 'string' && /^[\w.:*() -]+$/.test(tool)) : [];
+};
+const autoOk = (prompt: string) => AUTO_OK.test(prompt) || (AUTO_VIDIQ.test(prompt) && autoAllow().some((tool) => /vidiq/i.test(tool)));
 const AUTO_PROMPT =
   'Run my creator dashboard queue. This run was started by the dashboard with nobody watching: follow the "Unattended runs" section of the run-queue skill.';
 const AUTO_TIMEOUT = 30 * 60 * 1000;
@@ -259,7 +269,7 @@ function findClaude(): string | null {
 const requestsFile = () => path.join(dataDir, 'requests.json');
 const waiting = () =>
   readJson<QueuedRequest[]>(requestsFile(), []).filter(
-    (request) => request.status === 'pending' && !request.needsChat && AUTO_OK.test(request.prompt),
+    (request) => request.status === 'pending' && !request.needsChat && autoOk(request.prompt),
   );
 
 function autoRun() {
@@ -281,7 +291,7 @@ function autoRun() {
   env.PATH = [path.dirname(bin), env.PATH].filter(Boolean).join(path.delimiter);
 
   let output = '';
-  const child = spawn(bin, ['-p', AUTO_PROMPT, '--permission-mode', 'acceptEdits', '--allowedTools', ...AUTO_TOOLS], {
+  const child = spawn(bin, ['-p', AUTO_PROMPT, '--permission-mode', 'acceptEdits', '--allowedTools', ...AUTO_TOOLS, ...autoAllow()], {
     cwd: root,
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -325,7 +335,13 @@ function autoRun() {
 }
 
 const autoStatus = () =>
-  JSON.stringify({ available: findClaude() !== null, enabled: autoEnabled(), running: auto.child !== null, lastError: auto.lastError });
+  JSON.stringify({
+    available: findClaude() !== null,
+    enabled: autoEnabled(),
+    running: auto.child !== null,
+    lastError: auto.lastError,
+    vidiq: autoAllow().some((tool) => /vidiq/i.test(tool)),
+  });
 
 const autorun: Connect.NextHandleFunction = (req, res) => {
   if (!fs.existsSync(dataDir)) return send(res, 409, '{"error":"run setup first"}');
@@ -351,7 +367,7 @@ const autorun: Connect.NextHandleFunction = (req, res) => {
       // Hand the requests auto-run gave up on back to it.
       const all = readJson<QueuedRequest[]>(requestsFile(), []);
       for (const request of all) {
-        if (request.status === 'pending' && request.needsChat && AUTO_OK.test(request.prompt)) {
+        if (request.status === 'pending' && request.needsChat && autoOk(request.prompt)) {
           delete request.needsChat;
           delete request.result;
         }
