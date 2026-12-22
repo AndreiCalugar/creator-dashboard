@@ -230,6 +230,8 @@ export interface VideoScan {
   borrow: string;
   /** Where the spoken words came from; "none" means only the pictures were analysed. */
   words: 'captions' | 'transcript' | 'none';
+  /** How it was watched: by vidIQ (costs credits, hears the sound) or from frames on this computer. */
+  by?: 'vidiq' | 'frames';
 }
 
 /** formats.json — reusable patterns: a kind of hook plus a structure. An idea is a format plus a topic. */

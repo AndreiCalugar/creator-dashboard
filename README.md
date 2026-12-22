@@ -25,7 +25,8 @@ leaves your machine.
   accounts, writes scripts and edits. The free plan does not.
 - **Claude Code**, in the terminal or in the Claude desktop app.
 - **Node.js** 20.19 or newer, and **Git**.
-- **ffmpeg**, for editing in Focus and for scanning videos. **yt-dlp** only for scanning videos.
+- **ffmpeg**, for editing in Focus. **yt-dlp** plus ffmpeg for scanning videos without vidIQ
+  (see "Scanning a video"). Both are in the install commands below.
 - For automatic numbers, at least one of these. Without either you can still use everything
   else and type numbers in by hand.
   - **vidIQ** connected to Claude at claude.ai (Customize, then Connectors), with your social
@@ -112,7 +113,7 @@ line to paste into Claude.
 | `/sync` | Pulls fresh numbers for every account and updates the This week and Best posts pages |
 | "connect my LinkedIn account" | Adds the account, its profile picture and a first snapshot |
 | `/process-inbox` | Sorts the inbox: reads each saved link, picks a pillar, suggests a hook |
-| `/scan-video` | Breaks down a card's reference video from its frames (needs `yt-dlp` and `ffmpeg`) |
+| `/scan-video` | Breaks down a video: a card's reference, an Inspire find, or a link you pasted. See "Scanning a video" |
 | `/research-ideas` | Finds posts that outperformed in your niche and saves them as ideas |
 | "check my watchlist" | Reads the creators on your Inspire watchlist and keeps their outliers, at most 10 per check |
 | "find formats in my best posts" | Extracts reusable formats from what already worked for you |
@@ -145,6 +146,25 @@ already signed in to.
 The app is Vite + React + TypeScript. `vite.config.ts` adds a small local API that reads and
 writes the files in `data/`, and `src/data/store.ts` is the only code that calls it. The
 record shapes are in `src/data/types.ts`. The Claude skills are in `.claude/skills/`.
+
+## Scanning a video
+
+On Inspire you can paste any video link, or press **Scan video** on a find, and Claude writes
+down the hook, the beats, the editing and what to borrow. There are two ways it can watch:
+
+| | vidIQ watches it | Claude reads the frames |
+|---|---|---|
+| Needs | vidIQ connected, and credits | `yt-dlp` and `ffmpeg` installed |
+| Cost | vidIQ credits (10 for a short video at the time of writing) | No vidIQ credits |
+| Hears what is said | Yes | Only with burned-in captions or a transcription tool |
+| Instagram | Works | Works until Instagram asks for a login |
+
+Claude always tells you the vidIQ price and your balance first and asks which way to go. It
+never spends credits without a yes. If you have no vidIQ, or say no, it reads the frames, and
+if `yt-dlp` is missing it shows the install command and asks before running it:
+
+- Mac: `brew install yt-dlp ffmpeg`
+- Windows: `winget install yt-dlp.yt-dlp Gyan.FFmpeg`
 
 ## Auto-run
 

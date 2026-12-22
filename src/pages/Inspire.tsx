@@ -332,8 +332,9 @@ export function Inspire() {
             <button type="submit">Scan it</button>
           </div>
           <p className="muted small">
-            Claude watches it frame by frame and writes down the hook, the beats and the editing. Paste the copied
-            line into Claude to start.
+            Paste the copied line into Claude to start. It writes down the hook, the beats and the editing. With vidIQ
+            connected, Claude first tells you what the watch costs in vidIQ credits and asks. Without vidIQ, or if you
+            say no, it reads the frames on this computer, which is free and needs yt-dlp.
           </p>
           {linkError && <p className="error small">{linkError}</p>}
         </form>
@@ -445,6 +446,11 @@ export function Inspire() {
                       <p className="small">{item.scan.editing}</p>
                       <p className="label">What to borrow</p>
                       <p className="small">{item.scan.borrow}</p>
+                      {item.scan.by && (
+                        <p className="muted small">
+                          {item.scan.by === 'vidiq' ? 'Watched by vidIQ.' : 'Read from frames on this computer.'}
+                        </p>
+                      )}
                       {item.scan.words === 'none' && (
                         <p className="muted small">From the pictures only: the spoken words were not analysed.</p>
                       )}
