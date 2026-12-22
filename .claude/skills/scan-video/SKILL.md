@@ -15,7 +15,7 @@ burned-in captions, or if a transcript can be made (step 4). Say which it was in
 ## Steps
 
 1. **Check the tools.** `yt-dlp --version` and `ffmpeg -version`. If either is missing, tell
-   the user how to install it (`brew install yt-dlp ffmpeg` on a Mac) and stop. Do not install
+   the user how to install it (`brew install yt-dlp ffmpeg` on a Mac, `winget install yt-dlp.yt-dlp Gyan.FFmpeg` on Windows) and stop. Do not install
    anything without being asked.
 2. **Download** into `data/scans/<idea id>/` (inside `data/`, so it is never committed):
    `yt-dlp -f "mp4/best" -o "data/scans/<idea id>/video.%(ext)s" "<referenceUrl>"`

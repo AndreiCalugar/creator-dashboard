@@ -264,8 +264,11 @@ function findClaude(): string | null {
     '/opt/homebrew/bin',
     '/usr/local/bin',
   ];
+  // On Windows the program is claude.exe. A claude.cmd from npm cannot be started safely with
+  // arguments, so only the .exe counts there.
+  const name = process.platform === 'win32' ? 'claude.exe' : 'claude';
   for (const dir of dirs) {
-    const file = path.join(dir, 'claude');
+    const file = path.join(dir, name);
     if (dir && fs.existsSync(file)) return file;
   }
   return null;

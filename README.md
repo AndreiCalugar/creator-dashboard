@@ -19,27 +19,76 @@ A content dashboard that runs on your own computer and is kept up to date by Cla
 There is no account to create and no server. Your data is a folder of JSON files that never
 leaves your machine.
 
-## Requirements
+## What you need
 
-- [Node.js](https://nodejs.org) 20.19 or newer
-- [Claude Code](https://claude.com/claude-code) (terminal or desktop app)
-- For automatic analytics, at least one of:
-  - the vidIQ connector in Claude, with your social accounts connected
-  - the Claude in Chrome extension, logged in to the platforms you want to monitor
+- **A paid Claude plan** (Pro or higher). It includes Claude Code, which is what reads your
+  accounts, writes scripts and edits. The free plan does not.
+- **Claude Code**, in the terminal or in the Claude desktop app.
+- **Node.js** 20.19 or newer, and **Git**.
+- **ffmpeg**, for editing in Focus and for scanning videos. **yt-dlp** only for scanning videos.
+- For automatic numbers, at least one of these. Without either you can still use everything
+  else and type numbers in by hand.
+  - **vidIQ** connected to Claude at claude.ai (Customize, then Connectors), with your social
+    accounts connected inside vidIQ. Sign in to Claude Code with the same Claude account and
+    the connector is there. vidIQ's free credits cover a light daily sync, not a full one.
+  - **Claude in Chrome**, the browser extension, with you logged in to the platforms you want
+    read. It needs a paid Claude plan.
 
-Without either you can still use the dashboard and enter numbers by hand.
+## Install on a Mac
+
+With [Homebrew](https://brew.sh):
+
+```bash
+brew install node git ffmpeg yt-dlp
+```
+
+```bash
+curl -fsSL https://claude.ai/install.sh | bash
+```
+
+## Install on Windows
+
+In PowerShell:
+
+```powershell
+winget install OpenJS.NodeJS.LTS Git.Git Gyan.FFmpeg yt-dlp.yt-dlp
+```
+
+```powershell
+irm https://claude.ai/install.ps1 | iex
+```
+
+Close and reopen PowerShell afterwards so the new programs are found. Git for Windows matters
+here: it gives Claude Code the shell its skills use. WSL is not needed.
+
+Windows has had less testing than the Mac. The dashboard and the skills use nothing
+Mac-specific, but if something fails, please open an issue with the message you saw.
+
+Other ways to install Claude Code are in its [setup guide](https://code.claude.com/docs/en/setup).
 
 ## Start
 
+The same on both:
+
 ```bash
-git clone <this repo> creator-dashboard
+git clone https://github.com/AndreiCalugar/creator-dashboard.git
+```
+
+```bash
 cd creator-dashboard
+```
+
+```bash
 npm install
+```
+
+```bash
 npm run dev
 ```
 
-Open the address it prints. You will see example data. To use your own, open the folder in
-Claude and say:
+Open the address it prints. You will see example data. To use your own, open the
+`creator-dashboard` folder in Claude Code (run `claude` inside it, or pick the folder in the
+desktop app's Code tab), sign in with your Claude account, and say:
 
 ```
 Set up my creator dashboard
@@ -69,8 +118,8 @@ line to paste into Claude.
 | "find formats in my best posts" | Extracts reusable formats from what already worked for you |
 | "add an idea about X to the tutorials pillar" | Claude edits `data/ideas.json` directly |
 
-Buttons in the dashboard such as **Sync now**, **Connect** or **Suggest ideas** cannot reach
-Claude by themselves. Each one adds a request to the **For Claude** list in the top bar and
+Buttons in the dashboard such as **Sync now**, **Connect** or **Suggest ideas** do not reach
+Claude by themselves unless you turn on auto-run (below). Each one adds a request to the **For Claude** list in the top bar and
 copies one line, `Run my creator dashboard queue`. Click as many as you like, paste that
 line into Claude once, and it works through the list and ticks each request off.
 
