@@ -3168,3 +3168,96 @@ button.choice-card[aria-pressed='true'] {
     min-height: 130px;
   }
 }
+
+/* ---------- Pillars and Inspire: less text ---------- */
+
+.pillar-desc.is-clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.inspire-steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 8px 0 36px;
+  padding: 0;
+  display: grid;
+  gap: 0;
+  max-width: 720px;
+}
+
+.inspire-steps > li {
+  counter-increment: step;
+  position: relative;
+  padding: 0 0 26px 52px;
+  opacity: 0.55;
+}
+
+.inspire-steps > li.is-next,
+.inspire-steps > li.is-done {
+  opacity: 1;
+}
+
+.inspire-steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.inspire-steps > li.is-next::before {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.inspire-steps > li.is-done::before {
+  content: '✓';
+  border-color: var(--up);
+  color: var(--up);
+}
+
+.inspire-steps > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  top: 38px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--line);
+}
+
+.inspire-steps h2 {
+  margin: 3px 0 4px;
+  font-size: 1.2rem;
+}
+
+.inspire-steps p {
+  margin: 0 0 12px;
+}
+
+.inspire-ask {
+  margin-top: 12px;
+}
+
+.format-more {
+  font-size: 0.9rem;
+}
+
+.format-more summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.format-more[open] summary {
+  margin-bottom: 6px;
+}

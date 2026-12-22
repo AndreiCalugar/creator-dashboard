@@ -147,211 +147,11 @@ export function Inspire() {
     if (detected) setPlatform(detected);
   };
 
-  return (
+  // Until the first finds arrive, the page is a short guide with the watchlist as its first step.
+  const starting = inspirations.items.length === 0;
+  const watchlist = (
     <>
-      <div className="page-head">
-        <h1>Inspire</h1>
-        <div className="inline">
-          {lastCheck ? `Watchlist checked ${fmtDate(lastCheck)}` : 'Watchlist not checked yet'}
-          {!readOnly && creators.items.length > 0 && (
-            <AskClaude prompt="Check my creator dashboard watchlist">Check the watchlist</AskClaude>
-          )}
-        </div>
-      </div>
-      <p className="muted inspire-lead">
-        What worked for the creators you watch, and the formats behind it. At most {CAP} finds at a time: pick
-        what you would make, send it to the board, dismiss the rest.
-      </p>
-
-      {error && <p className="error">{error}</p>}
-
-      {pillars.items.length > 0 && (
-        <div className="pillar-buttons" role="group" aria-label="Filter by pillar">
-          <button type="button" className="pill" aria-pressed={!pillarId} onClick={() => setPillarId('')}>
-            All pillars
-          </button>
-          {pillars.items.map((pillar) => (
-            <button
-              key={pillar.id}
-              type="button"
-              className="pill"
-              style={{ '--chip': pillar.color } as React.CSSProperties}
-              aria-pressed={pillarId === pillar.id}
-              onClick={() => setPillarId(pillarId === pillar.id ? '' : pillar.id)}
-            >
-              <span className="pill-dot" aria-hidden="true" />
-              {pillar.name}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <h2 className="section">
-        Worth a look
-        {fresh.length > CAP && <span className="section-count"> · top {CAP} of {fresh.length}</span>}
-      </h2>
-      {shown.length === 0 ? (
-        creators.items.length === 0 ? (
-          <Empty title="Nobody on your watchlist yet" action={<a href="#watchlist">Add a creator below</a>}>
-            Add five to ten creators whose work you would like to learn from. Claude checks them and brings back
-            only the posts that did far better than their usual.
-          </Empty>
-        ) : (
-          <Empty
-            title={inspirations.items.length === 0 ? 'No finds yet' : 'You are through the list'}
-            action={!readOnly && <AskClaude prompt="Check my creator dashboard watchlist">Check the watchlist</AskClaude>}
-          >
-            A check reads each watched creator's recent posts and keeps the ones at twice their usual views or
-            more. Once a week is enough.
-          </Empty>
-        )
-      ) : (
-        <div className="finds">
-          {shown.map((item) => {
-            const creator = creatorOf(item.creatorId);
-            const format = formatOf(item.formatId);
-            const info = platformInfo(creator?.platform ?? (item.id.split(':')[0] as Platform));
-            return (
-              <article
-                key={item.id}
-                className="find"
-                style={{ '--chip': pillarOf(item.pillarId)?.color } as React.CSSProperties}
-              >
-                {item.thumbnail && (
-                  <img className="find-img" src={`/api/thumbs/${encodeURIComponent(item.thumbnail)}`} alt="" />
-                )}
-                <div className="find-body">
-                  <p className="find-who">
-                    <span className="find-icon" style={{ color: info.color }}>
-                      <PlatformIcon platform={info.id} />
-                    </span>
-                    {creator?.handle ?? info.label}
-                    <span className="muted"> · {fmtDate(item.publishedAt)}</span>
-                  </p>
-                  <p className="find-verdict">
-                    <span className="verdict-n up">{item.ratio != null ? `${item.ratio.toFixed(1)}x` : '–'}</span>
-                    <span className="muted small">
-                      their usual views
-                      {item.views != null && ` · ${fmt(item.views)} views`}
-                    </span>
-                  </p>
-                  <p className="find-hook">{item.hook ?? item.title}</p>
-                  {item.why && <p className="muted small">{item.why}</p>}
-                  <p className="meta">
-                    <PillarChip pillar={pillarOf(item.pillarId)} />
-                    {format && <span className="chip chip-format">{format.name}</span>}
-                  </p>
-                  <footer>
-                    {!readOnly && (
-                      <button type="button" className="primary" onClick={() => addToBoard(item)}>
-                        Add to board
-                      </button>
-                    )}
-                    <a className="small" href={item.url} target="_blank" rel="noreferrer">
-                      Open ↗
-                    </a>
-                    {!readOnly && (
-                      <button type="button" className="link" onClick={() => setStatus(item.id, { status: 'dismissed' })}>
-                        Dismiss
-                      </button>
-                    )}
-                  </footer>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-      {savedCount > 0 && (
-        <p className="muted small find-saved">
-          {savedCount} {savedCount === 1 ? 'find is' : 'finds are'} already on <a href="#ideas">your board</a>.
-        </p>
-      )}
-
-      <div className="section-row">
-        <h2 className="section">Formats</h2>
-        {!readOnly && (
-          <AskClaude prompt="Find formats in my best posts for the creator dashboard">Find formats in my posts</AskClaude>
-        )}
-      </div>
-      <p className="muted section-note">
-        A format is a kind of hook plus a structure you can reuse. An idea is a format plus a topic: type the
-        topic and it lands on the board with the beats in its notes.
-      </p>
-      {shownFormats.length === 0 ? (
-        <Empty title={formats.items.length === 0 ? 'No formats yet' : 'No formats for this pillar'}>
-          Claude finds them in your own best posts, and in the finds from your watchlist. They show up here as
-          patterns with a blank to fill in.
-        </Empty>
-      ) : (
-        <div className="formats">
-          {shownFormats.map((format) => (
-            <article key={format.id} className="format">
-              <header>
-                <h3>{format.name}</h3>
-                <span className="format-source">{format.source === 'own' ? 'From your posts' : 'From your watchlist'}</span>
-              </header>
-              <p className="format-hook">{format.hook}</p>
-              <ol>
-                {format.structure.map((beat) => (
-                  <li key={beat}>{beat}</li>
-                ))}
-              </ol>
-              {format.why && <p className="muted small">{format.why}</p>}
-              {format.examples.length > 0 && (
-                <p className="small format-seen">
-                  <span className="muted">Seen in </span>
-                  {format.examples.slice(0, 2).map((example, index) => (
-                    <span key={example.title}>
-                      {index > 0 && <span className="muted">, </span>}
-                      {example.url ? (
-                        <a href={example.url} target="_blank" rel="noreferrer">
-                          {example.title}
-                        </a>
-                      ) : (
-                        example.title
-                      )}
-                      {example.ratio != null && <span className="muted"> ({example.ratio.toFixed(1)}x)</span>}
-                    </span>
-                  ))}
-                  {format.examples.length > 2 && <span className="muted"> and {format.examples.length - 2} more</span>}
-                </p>
-              )}
-              <p className="meta">
-                {(format.pillarIds ?? []).map((id) => (
-                  <PillarChip key={id} pillar={pillarOf(id)} />
-                ))}
-              </p>
-              {!readOnly && (
-                <form
-                  className="format-use"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    useFormat(format);
-                  }}
-                >
-                  <input
-                    aria-label={`Topic for ${format.name}`}
-                    placeholder="Your topic for this format"
-                    value={topics[format.id] ?? ''}
-                    onChange={(event) => setTopics({ ...topics, [format.id]: event.target.value })}
-                  />
-                  <button type="submit" disabled={!(topics[format.id] ?? '').trim()}>
-                    Add to board
-                  </button>
-                </form>
-              )}
-            </article>
-          ))}
-        </div>
-      )}
-
-      <h2 className="section" id="watchlist">
-        Watchlist
-      </h2>
-      <p className="muted section-note">
-        Other people's accounts, read from their public posts. Five to ten per pillar is plenty.
-      </p>
+      {!starting && <h2 className="section">Watchlist</h2>}
       {!readOnly && (
         <form className="watch-add" onSubmit={addCreator}>
           <div className="watch-row">
@@ -445,6 +245,232 @@ export function Inspire() {
             })}
         </ul>
       )}
+    </>
+  );
+
+  return (
+    <>
+      <div className="page-head">
+        <h1>Inspire</h1>
+        <div className="inline">
+          {lastCheck && `Watchlist checked ${fmtDate(lastCheck)}`}
+          {!readOnly && !starting && creators.items.length > 0 && (
+            <AskClaude prompt="Check my creator dashboard watchlist">Check the watchlist</AskClaude>
+          )}
+        </div>
+      </div>
+      {error && <p className="error">{error}</p>}
+
+      {pillars.items.length > 0 && (
+        <div className="pillar-buttons" role="group" aria-label="Filter by pillar">
+          <button type="button" className="pill" aria-pressed={!pillarId} onClick={() => setPillarId('')}>
+            All pillars
+          </button>
+          {pillars.items.map((pillar) => (
+            <button
+              key={pillar.id}
+              type="button"
+              className="pill"
+              style={{ '--chip': pillar.color } as React.CSSProperties}
+              aria-pressed={pillarId === pillar.id}
+              onClick={() => setPillarId(pillarId === pillar.id ? '' : pillar.id)}
+            >
+              <span className="pill-dot" aria-hidden="true" />
+              {pillar.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {starting && (
+        <ol className="inspire-steps">
+          <li className={creators.items.length > 0 ? 'is-done' : 'is-next'}>
+            <h2>Add creators you want to learn from</h2>
+            <p className="muted small">
+              {creators.items.length > 0
+                ? `${creators.items.length} on your watchlist. Add more any time.`
+                : 'Paste a profile link or type a handle. Five to ten is plenty.'}
+            </p>
+            {watchlist}
+            {!readOnly && (
+              <p className="inspire-ask">
+                <AskClaude prompt="Suggest creators for my creator dashboard watchlist">Suggest creators for me</AskClaude>
+              </p>
+            )}
+          </li>
+          <li className={creators.items.length > 0 ? 'is-next' : undefined}>
+            <h2>Let Claude check them</h2>
+            <p className="muted small">It keeps only the posts that did at least twice their usual views.</p>
+            {!readOnly && creators.items.length > 0 && (
+              <p className="inspire-ask">
+                <AskClaude prompt="Check my creator dashboard watchlist">Check the watchlist</AskClaude>
+              </p>
+            )}
+          </li>
+          <li>
+            <h2>Send what you would make to your board</h2>
+            <p className="muted small">Finds show up here, ten at most. Add the good ones, dismiss the rest.</p>
+          </li>
+        </ol>
+      )}
+
+      {!starting && (
+        <>
+      <h2 className="section">
+        Worth a look
+        {fresh.length > CAP && <span className="section-count"> · top {CAP} of {fresh.length}</span>}
+      </h2>
+      {shown.length === 0 ? (
+          <Empty
+            title="You are through the list"
+            action={!readOnly && <AskClaude prompt="Check my creator dashboard watchlist">Check the watchlist</AskClaude>}
+          >
+            Once a week is enough.
+          </Empty>
+      ) : (
+        <div className="finds">
+          {shown.map((item) => {
+            const creator = creatorOf(item.creatorId);
+            const format = formatOf(item.formatId);
+            const info = platformInfo(creator?.platform ?? (item.id.split(':')[0] as Platform));
+            return (
+              <article
+                key={item.id}
+                className="find"
+                style={{ '--chip': pillarOf(item.pillarId)?.color } as React.CSSProperties}
+              >
+                {item.thumbnail && (
+                  <img className="find-img" src={`/api/thumbs/${encodeURIComponent(item.thumbnail)}`} alt="" />
+                )}
+                <div className="find-body">
+                  <p className="find-who">
+                    <span className="find-icon" style={{ color: info.color }}>
+                      <PlatformIcon platform={info.id} />
+                    </span>
+                    {creator?.handle ?? info.label}
+                    <span className="muted"> · {fmtDate(item.publishedAt)}</span>
+                  </p>
+                  <p className="find-verdict">
+                    <span className="verdict-n up">{item.ratio != null ? `${item.ratio.toFixed(1)}x` : '–'}</span>
+                    <span className="muted small">
+                      their usual views
+                      {item.views != null && ` · ${fmt(item.views)} views`}
+                    </span>
+                  </p>
+                  <p className="find-hook">{item.hook ?? item.title}</p>
+                  {item.why && <p className="muted small">{item.why}</p>}
+                  <p className="meta">
+                    <PillarChip pillar={pillarOf(item.pillarId)} />
+                    {format && <span className="chip chip-format">{format.name}</span>}
+                  </p>
+                  <footer>
+                    {!readOnly && (
+                      <button type="button" className="primary" onClick={() => addToBoard(item)}>
+                        Add to board
+                      </button>
+                    )}
+                    <a className="small" href={item.url} target="_blank" rel="noreferrer">
+                      Open ↗
+                    </a>
+                    {!readOnly && (
+                      <button type="button" className="link" onClick={() => setStatus(item.id, { status: 'dismissed' })}>
+                        Dismiss
+                      </button>
+                    )}
+                  </footer>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+      {savedCount > 0 && (
+        <p className="muted small find-saved">
+          {savedCount} {savedCount === 1 ? 'find is' : 'finds are'} already on <a href="#ideas">your board</a>.
+        </p>
+      )}
+        </>
+      )}
+
+      <div className="section-row">
+        <h2 className="section">Formats</h2>
+        {!readOnly && (
+          <AskClaude prompt="Find formats in my best posts for the creator dashboard">Find formats in my posts</AskClaude>
+        )}
+      </div>
+      <p className="muted section-note">A hook with a blank and a structure to reuse. Type your topic to make it an idea.</p>
+      {shownFormats.length === 0 ? (
+        <Empty title={formats.items.length === 0 ? 'No formats yet' : 'No formats for this pillar'}>
+          Claude finds them in your own best posts, and in the finds from your watchlist. They show up here as
+          patterns with a blank to fill in.
+        </Empty>
+      ) : (
+        <div className="formats">
+          {shownFormats.map((format) => (
+            <article key={format.id} className="format">
+              <header>
+                <h3>{format.name}</h3>
+                <span className="format-source">{format.source === 'own' ? 'From your posts' : 'From your watchlist'}</span>
+              </header>
+              <p className="format-hook">{format.hook}</p>
+              <details className="format-more">
+                <summary>How it goes</summary>
+              <ol>
+                {format.structure.map((beat) => (
+                  <li key={beat}>{beat}</li>
+                ))}
+              </ol>
+              {format.why && <p className="muted small">{format.why}</p>}
+              {format.examples.length > 0 && (
+                <p className="small format-seen">
+                  <span className="muted">Seen in </span>
+                  {format.examples.slice(0, 2).map((example, index) => (
+                    <span key={example.title}>
+                      {index > 0 && <span className="muted">, </span>}
+                      {example.url ? (
+                        <a href={example.url} target="_blank" rel="noreferrer">
+                          {example.title}
+                        </a>
+                      ) : (
+                        example.title
+                      )}
+                      {example.ratio != null && <span className="muted"> ({example.ratio.toFixed(1)}x)</span>}
+                    </span>
+                  ))}
+                  {format.examples.length > 2 && <span className="muted"> and {format.examples.length - 2} more</span>}
+                </p>
+              )}
+              </details>
+              <p className="meta">
+                {(format.pillarIds ?? []).map((id) => (
+                  <PillarChip key={id} pillar={pillarOf(id)} />
+                ))}
+              </p>
+              {!readOnly && (
+                <form
+                  className="format-use"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    useFormat(format);
+                  }}
+                >
+                  <input
+                    aria-label={`Topic for ${format.name}`}
+                    placeholder="Your topic for this format"
+                    value={topics[format.id] ?? ''}
+                    onChange={(event) => setTopics({ ...topics, [format.id]: event.target.value })}
+                  />
+                  <button type="submit" disabled={!(topics[format.id] ?? '').trim()}>
+                    Add to board
+                  </button>
+                </form>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+
+      {!starting && watchlist}
     </>
   );
 }

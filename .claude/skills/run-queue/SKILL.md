@@ -27,7 +27,7 @@ line to have you do them all.
    | scan the reference video | `scan-video` |
    | suggest hooks, draft or tighten the script, edit the piece, refine the edit (with `card <id>`) | `focus` |
    | draft the script (no card id) | `process-inbox` (script section) |
-   | check my watchlist, find formats | `inspire` |
+   | check my watchlist, find formats, suggest creators | `inspire` |
 
    A sync request runs before anything that reads posts (pillars, ideas), whatever the order.
 4. As soon as one is finished, update its record and write the file, so the dashboard ticks

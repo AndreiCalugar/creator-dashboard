@@ -16,6 +16,7 @@ export function Pillars() {
   const [name, setName] = useState('');
   const [target, setTarget] = useState(1);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [open, setOpen] = useState<Record<string, boolean>>({});
 
   const readOnly = pillars.mode !== 'local';
   const error = pillars.error ?? ideas.error ?? posts.error;
@@ -69,7 +70,6 @@ export function Pillars() {
     <>
       <div className="page-head">
         <h1>Content pillars</h1>
-        <p className="muted">What you post about, how often, and the ideas waiting under each pillar.</p>
       </div>
 
       {error && <p className="error">{error}</p>}
@@ -121,14 +121,18 @@ export function Pillars() {
             }
           }
           const lastWeek = Math.max(0, ...perAccount.values());
-          const mine = scored.filter(({ post }) => post.pillarId === pillar.id).sort((a, b) => b.ratio - a.ratio);
-          const typical = median(mine.map((row) => row.ratio));
-          const best = mine[0];
+          const typical = median(scored.filter(({ post }) => post.pillarId === pillar.id).map((row) => row.ratio));
+          const long = (pillar.description?.length ?? 0) > 110;
+          const shownIdeas = open[pillar.id] ? backlog : backlog.slice(0, 4);
           return (
             <section key={pillar.id} className="pillar" style={{ '--chip': pillar.color } as React.CSSProperties}>
               <header>
                 <h2>{pillar.name}</h2>
-                {pillar.description && <p className="muted">{pillar.description}</p>}
+                {pillar.description && (
+                  <p className={long && !open[pillar.id] ? 'muted pillar-desc is-clamped' : 'muted pillar-desc'}>
+                    {pillar.description}
+                  </p>
+                )}
               </header>
               <dl className="pillar-stats">
                 <div>
@@ -148,19 +152,6 @@ export function Pillars() {
                   </dd>
                 </div>
               </dl>
-              {best && (
-                <p className="pillar-best small">
-                  <span className="muted">Best so far</span>{' '}
-                  {best.post.url ? (
-                    <a href={best.post.url} target="_blank" rel="noreferrer">
-                      {best.post.title}
-                    </a>
-                  ) : (
-                    best.post.title
-                  )}{' '}
-                  <span className="up">{best.ratio.toFixed(1)}x</span>
-                </p>
-              )}
               <div className="pillar-platforms">
                 <span className="muted small">Goes on</span>
                 <span className="platform-filter" role="group" aria-label={`Platforms for ${pillar.name}`}>
@@ -185,13 +176,22 @@ export function Pillars() {
                 </span>
               </div>
               <ul className="idea-list">
-                {backlog.map((idea) => (
+                {shownIdeas.map((idea) => (
                   <li key={idea.id}>
                     <span>{idea.title}</span>
-                    <span className="badge">{idea.status}</span>
+                    {idea.status !== 'idea' && <span className="badge">{idea.status}</span>}
                   </li>
                 ))}
               </ul>
+              {(long || backlog.length > 4) && (
+                <button
+                  type="button"
+                  className="link small"
+                  onClick={() => setOpen({ ...open, [pillar.id]: !open[pillar.id] })}
+                >
+                  {open[pillar.id] ? 'Show less' : backlog.length > 4 ? `Show all ${backlog.length} ideas` : 'Show more'}
+                </button>
+              )}
               {!readOnly && (
                 <form className="add add-small" onSubmit={(e) => addIdea(e, pillar.id)}>
                   <input
