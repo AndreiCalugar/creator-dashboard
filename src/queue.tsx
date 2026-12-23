@@ -15,7 +15,7 @@ export const RUN_LINE = 'Run my creator dashboard queue';
  * Keep in step with AUTO_OK in vite.config.ts.
  */
 const AUTO_OK =
-  /^(Suggest hooks for|Draft the script for|Tighten the script of|Rework the script of|Clean the voiceover of|Reply to my message about|Edit the piece for|Refine the edit of|Process my creator dashboard inbox|Find formats in my best posts)/;
+  /^(Suggest hooks for|Draft the script for|Tighten the script of|Rework the script of|Clean the voiceover of|Scan the footage of|Reply to my message about|Edit the piece for|Refine the edit of|Process my creator dashboard inbox|Find formats in my best posts)/;
 
 /** Also run alone once the user has allowed vidIQ tools for background runs. */
 const AUTO_VIDIQ = /^(Sync my creator dashboard|Check my creator dashboard watchlist)/;

@@ -495,6 +495,41 @@ function Piece({ idea, pillars, formats, connected, posted, update, onFinish }: 
               {t('Big shoot? You can also copy files straight into')} <code>{folder}/footage</code>.
             </p>
           )}
+          <div className="footage-fetch">
+            <h2>{t('Footage somewhere else?')}</h2>
+            <p className="muted small">
+              {t('Say where it is and which clips you want. Claude brings them into this piece: from Google Photos or iCloud in your own browser, from Google Drive, or from a folder on this computer. It tells you what it found and asks before it downloads.')}
+            </p>
+            <Field
+              multiline
+              label={t('Where the footage is')}
+              value={idea.footageSource ?? ''}
+              placeholder={t('For example: my Google Photos album “Sri Lanka”, only the clips from the first two days. Or a link, or a folder path.')}
+              onSave={(value) => update({ footageSource: value })}
+            />
+            <div className="focus-ask">
+              {idea.footageSource?.trim() && <AskClaude prompt={ask('Fetch the footage for')}>{t('Fetch it with Claude')}</AskClaude>}
+              {done.footage && (
+                <AskClaude prompt={ask('Scan the footage of')}>{idea.footageLog?.length ? t('Scan the footage again') : t('Scan the footage with Claude')}</AskClaude>
+              )}
+            </div>
+          </div>
+          {(idea.footageLog?.length ?? 0) > 0 && (
+            <div className="footage-log">
+              <p className="label">{t('What Claude sees in each clip')}</p>
+              <ul>
+                {idea.footageLog!.map((clip) => (
+                  <li key={clip.file}>
+                    <span className="footage-file">
+                      {clip.file}
+                      {clip.seconds ? ` · ${Math.round(clip.seconds)}s` : ''}
+                    </span>
+                    <span>{clip.shows}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
 

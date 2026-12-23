@@ -4046,3 +4046,50 @@ button.vo-line {
     text-align: left;
   }
 }
+
+/* ---------- Focus: fetching footage from elsewhere, and the footage log ---------- */
+
+.footage-fetch {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.footage-fetch h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+
+.footage-log {
+  margin-top: 22px;
+}
+
+.footage-log ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.footage-log li {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) 1fr;
+  gap: 12px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.footage-file {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .footage-log li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

@@ -142,6 +142,10 @@ export interface Idea {
     file?: string;
     at: string;
   };
+  /** Where the footage is when it is not on this computer yet, and which clips to bring. */
+  footageSource?: string;
+  /** What Claude saw in each clip of footage/, so the edit and the user know what is there. */
+  footageLog?: { file: string; seconds?: number; shows: string }[];
   /** Notes Claude left on this piece and messages the user sent it from Focus, oldest first. */
   thread?: { from: 'you' | 'claude'; step?: string; text: string; at: string }[];
   /** What the user wants changed in the next cut. Cleared by Claude once a new cut is rendered. */

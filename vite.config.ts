@@ -213,7 +213,7 @@ const files: Connect.NextHandleFunction = (req, res) => {
  * Keep this list in step with AUTO_OK in src/queue.tsx.
  */
 const AUTO_OK =
-  /^(Suggest hooks for|Draft the script for|Tighten the script of|Rework the script of|Clean the voiceover of|Reply to my message about|Edit the piece for|Refine the edit of|Process my creator dashboard inbox|Find formats in my best posts)/;
+  /^(Suggest hooks for|Draft the script for|Tighten the script of|Rework the script of|Clean the voiceover of|Scan the footage of|Reply to my message about|Edit the piece for|Refine the edit of|Process my creator dashboard inbox|Find formats in my best posts)/;
 /** What a background run may do without asking. Anything else is refused, never prompted for. */
 const AUTO_TOOLS = ['Read', 'Edit', 'Write', 'Glob', 'Grep', 'Skill', 'Bash(ffmpeg *)', 'Bash(ffprobe *)', 'Bash(ls *)', 'Bash(mkdir *)'];
 /**

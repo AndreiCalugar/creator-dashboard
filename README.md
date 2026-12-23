@@ -172,6 +172,15 @@ Focus is the guide; Claude is the editor beside it. There are three ways to reac
 A background run does one request and stops; it cannot ask you anything. A chat can. Both
 write to the same card and folder, so what either does shows up in Focus.
 
+### Footage that is somewhere else
+
+On the Footage step, write where the clips are and which ones you want: a Google Photos or
+iCloud album, a Google Drive folder, a folder on your computer. "Fetch it with Claude"
+queues it for your Claude chat, since Claude uses your own signed-in browser or your Drive
+connector for this. It tells you what it found and asks before downloading. "Scan the
+footage with Claude" then looks at every clip and writes one line per clip on the piece, so
+you and the edit know what is there.
+
 ### Cleaning up a voiceover
 
 A recording does not have to be one clean take. On the Voiceover step, "Clean it with

@@ -1,6 +1,6 @@
 ---
 name: focus
-description: Do Claude's part of a piece the user is making in Focus mode of the creator dashboard. Use when the user says "suggest hooks for my idea", "draft the script", "tighten the script", "rework the script", "clean the voiceover", "reply to my message about my idea", "I am working on my idea … in Focus", "edit the piece for my idea", "refine the edit", pastes a line from a Focus button, or drops a voiceover and footage and asks for a cut.
+description: Do Claude's part of a piece the user is making in Focus mode of the creator dashboard. Use when the user says "suggest hooks for my idea", "draft the script", "tighten the script", "rework the script", "clean the voiceover", "fetch the footage for my idea", "scan the footage", "reply to my message about my idea", "I am working on my idea … in Focus", "edit the piece for my idea", "refine the edit", pastes a line from a Focus button, or drops a voiceover and footage and asks for a cut.
 ---
 
 # Focus
@@ -85,6 +85,49 @@ for it and write the file in the shape above; otherwise say so in `result` and s
 
 When a card has `voiceClean.file`, that file in `voiceover/` is the voiceover to use for the
 edit. Otherwise use the newest file that is not named `clean-NN.wav`.
+
+## Fetch the footage
+
+The card's `footageSource` says, in the user's words, where the footage is and which clips
+they want. Bring those clips into `data/projects/<id>/footage/`. This needs a chat: in an
+unattended run, leave the request pending with `needsChat` and the reason.
+
+Pick the route from what the source is:
+
+- **A folder on this computer:** copy (never move) the matching video and image files.
+- **Google Drive:** use the Drive connector if there is one: find the folder or files, then
+  download them. Without it, use the browser route.
+- **Google Photos, iCloud Photos, Dropbox or another site:** open it in the browser where the
+  user is already signed in. Find the album or the dates they named, list what matches, and
+  download the originals. Move the downloaded files from the browser's download folder into
+  `footage/` (unzip an archive first). If the site asks for a sign-in, stop and ask the user
+  to sign in themselves.
+
+Rules:
+
+- **Ask before downloading.** First tell the user what you found: how many clips, from which
+  album or dates, and the total size if the source shows it. Download only after a yes, and
+  only what they picked. A vague source ("my trip clips") gets a question, not a guess.
+- Never type a password or a code, never change, share or delete anything at the source, and
+  never download other people's albums the user did not name.
+- Keep the original files and names. Do not convert them.
+- Afterwards, scan what arrived (next section) and say what could not be brought.
+
+## Scan the footage
+
+Look at every clip in `footage/` so the user and the edit know what is there.
+
+1. `ffprobe` each file for its length. Make a contact sheet per clip into `work/sheets/`
+   (command under "Edit the piece") and read each one. A file that already has an entry in
+   `footageLog` is skipped unless the user asked to scan again.
+2. Write `footageLog` on the card: one entry per file, `{ "file", "seconds", "shows" }`,
+   where `shows` is one plain line in the user's language: what is in the shot, whether
+   someone talks to the camera, and anything that makes it unusable (dark, shaky, vertical
+   or horizontal when the rest is not).
+3. In the note on the piece, say what the footage covers of the script and what is missing
+   ("nothing shows the bikes being packed").
+
+The edit reads `footageLog` first and makes sheets only for files that are not in it.
 
 ## Notes and messages on the piece
 

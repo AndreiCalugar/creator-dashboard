@@ -104,6 +104,16 @@ export default {
     'Încă nu ai footage. Adaugă întâi măcar un clip, altfel nu are din ce să se facă un cut.',
   'Edit it with Claude': 'Editează cu Claude',
   'Cut {number}': 'Cut {number}',
+  'Footage somewhere else?': 'Footage-ul e în altă parte?',
+  'Say where it is and which clips you want. Claude brings them into this piece: from Google Photos or iCloud in your own browser, from Google Drive, or from a folder on this computer. It tells you what it found and asks before it downloads.':
+    'Spune unde e și ce clipuri vrei. Claude le aduce în materialul ăsta: din Google Photos sau iCloud prin browserul tău, din Google Drive sau dintr-un folder de pe calculator. Îți spune ce a găsit și întreabă înainte să descarce.',
+  'Where the footage is': 'Unde e footage-ul',
+  'For example: my Google Photos album “Sri Lanka”, only the clips from the first two days. Or a link, or a folder path.':
+    'De exemplu: albumul meu din Google Photos „Sri Lanka”, doar clipurile din primele două zile. Sau un link, sau calea unui folder.',
+  'Fetch it with Claude': 'Adu-l cu Claude',
+  'Scan the footage again': 'Scanează din nou footage-ul',
+  'Scan the footage with Claude': 'Scanează footage-ul cu Claude',
+  'What Claude sees in each clip': 'Ce vede Claude în fiecare clip',
   'Mistakes in the recording?': 'Greșeli în înregistrare?',
   'Claude can cut the repeats, false starts and long pauses for you. That needs local transcription, which is not set up on this computer; the README says how under “Dictation”.':
     'Claude poate tăia reluările, începuturile false și pauzele lungi. Pentru asta e nevoie de transcriere locală, care nu e instalată pe calculatorul ăsta; README-ul explică la „Dictation”.',
